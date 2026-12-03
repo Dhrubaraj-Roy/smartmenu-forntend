@@ -1,0 +1,41 @@
+.board-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.board-skeleton__card {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(90deg, #f5f5f4 25%, #e7e5e4 50%, #f5f5f4 75%);
+  background-size: 200% 100%;
+  animation: board-shimmer 1.4s ease-in-out infinite;
+}
+
+.board-skeleton__header {
+  height: 7.5rem;
+}
+
+.board-skeleton__filters {
+  height: 5.5rem;
+}
+
+.board-skeleton__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.board-skeleton__row {
+  height: 5.25rem;
+  border-radius: var(--radius-lg);
+}
+
+@keyframes board-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

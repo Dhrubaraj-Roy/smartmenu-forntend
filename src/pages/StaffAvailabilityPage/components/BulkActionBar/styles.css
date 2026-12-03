@@ -1,0 +1,27 @@
+.bulk-action-bar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem 1.125rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--text-primary);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 24px -6px rgb(0 0 0 / 0.14);
+}
+
+.bulk-action-bar__count {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.bulk-action-bar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

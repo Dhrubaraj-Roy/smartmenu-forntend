@@ -11,6 +11,122 @@ export const mockStaffUser = {
   date_joined: "2026-12-01T10:00:00Z",
 };
 
+export const mockStaffRestaurants = [
+  {
+    id: 1,
+    name: "Spice Garden",
+    slug: "spice-garden",
+    description: "Seasonal Indian plates cooked fresh daily.",
+    currency: "INR",
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+  {
+    id: 2,
+    name: "Closed Cafe",
+    slug: "closed-cafe",
+    description: "Open evenings only.",
+    currency: "USD",
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+];
+
+export const mockStaffCategories = [
+  {
+    id: 1,
+    restaurant: 1,
+    name: "Starters",
+    display_order: 0,
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+  {
+    id: 2,
+    restaurant: 1,
+    name: "Desserts",
+    display_order: 1,
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+  {
+    id: 3,
+    restaurant: 2,
+    name: "Drinks",
+    display_order: 0,
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+];
+
+export const mockStaffItems = [
+  {
+    id: 10,
+    restaurant: 1,
+    category: 1,
+    name: "Paneer Tikka",
+    description: "Chargrilled cottage cheese with mint chutney.",
+    price: "240.00",
+    dietary_type: "VEG",
+    is_available_today: true,
+    is_special: true,
+    is_active: true,
+    display_order: 0,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+  {
+    id: 11,
+    restaurant: 1,
+    category: 1,
+    name: "Chicken Seekh Kebab",
+    description: "Spiced minced chicken skewers.",
+    price: "320.00",
+    dietary_type: "NON_VEG",
+    is_available_today: true,
+    is_special: false,
+    is_active: true,
+    display_order: 1,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+  {
+    id: 20,
+    restaurant: 1,
+    category: 2,
+    name: "Gulab Jamun",
+    description: "Warm milk dumplings in saffron syrup.",
+    price: "140.00",
+    dietary_type: "VEG",
+    is_available_today: false,
+    is_special: false,
+    is_active: true,
+    display_order: 0,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+  {
+    id: 30,
+    restaurant: 2,
+    category: 3,
+    name: "Cold Brew",
+    description: "18-hour slow steeped coffee.",
+    price: "4.50",
+    dietary_type: "VEGAN",
+    is_available_today: false,
+    is_special: false,
+    is_active: true,
+    display_order: 0,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  },
+];
+
 export const mockPublicMenuCatalog = {
   "spice-garden": {
     name: "Spice Garden",
@@ -90,6 +206,47 @@ export const mockPublicMenuCatalog = {
     ],
   },
 };
+
+function isValidStaffAuth(request) {
+  const authHeader = request.headers.get("authorization");
+  return (
+    authHeader === "Bearer access-token-initial" || authHeader === "Bearer access-token-refreshed"
+  );
+}
+
+export function filterStaffItems(items, url) {
+  const restaurant = url.searchParams.get("restaurant");
+  const category = url.searchParams.get("category");
+  const dietaryType = url.searchParams.get("dietary_type");
+  const isAvailable = url.searchParams.get("is_available_today");
+  const search = url.searchParams.get("search")?.trim().toLowerCase();
+
+  return items.filter((item) => {
+    if (restaurant && String(item.restaurant) !== restaurant) {
+      return false;
+    }
+    if (category && String(item.category) !== category) {
+      return false;
+    }
+    if (dietaryType && item.dietary_type !== dietaryType) {
+      return false;
+    }
+    if (isAvailable === "true" && !item.is_available_today) {
+      return false;
+    }
+    if (isAvailable === "false" && item.is_available_today) {
+      return false;
+    }
+    if (
+      search &&
+      !item.name.toLowerCase().includes(search) &&
+      !item.description.toLowerCase().includes(search)
+    ) {
+      return false;
+    }
+    return true;
+  });
+}
 
 function filterMenuPayload(source, url) {
   const dietaryType = url.searchParams.get("dietary_type");
@@ -172,17 +329,71 @@ export const defaultHandlers = [
   }),
 
   http.get("http://127.0.0.1:8000/api/auth/me/", ({ request }) => {
-    const authHeader = request.headers.get("authorization");
-    if (
-      authHeader === "Bearer access-token-initial" ||
-      authHeader === "Bearer access-token-refreshed"
-    ) {
+    if (isValidStaffAuth(request)) {
       return HttpResponse.json(mockStaffUser);
     }
     return HttpResponse.json(
       { detail: "Authentication credentials were not provided." },
       { status: 401 }
     );
+  }),
+
+  http.get("http://127.0.0.1:8000/api/staff/restaurants/", ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    return HttpResponse.json(mockStaffRestaurants);
+  }),
+
+  http.get("http://127.0.0.1:8000/api/staff/categories/", ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    const url = new URL(request.url);
+    const restaurant = url.searchParams.get("restaurant");
+    const result = restaurant
+      ? mockStaffCategories.filter((cat) => String(cat.restaurant) === restaurant)
+      : mockStaffCategories;
+    return HttpResponse.json(result);
+  }),
+
+  http.get("http://127.0.0.1:8000/api/staff/items/", ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    const url = new URL(request.url);
+    return HttpResponse.json(filterStaffItems(mockStaffItems, url));
+  }),
+
+  http.patch(
+    "http://127.0.0.1:8000/api/staff/items/:id/availability/",
+    async ({ params, request }) => {
+      if (!isValidStaffAuth(request)) {
+        return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+      }
+      const body = await request.json();
+      const item = mockStaffItems.find((entry) => String(entry.id) === params.id);
+      if (!item) {
+        return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+      }
+      const nextValue =
+        typeof body?.is_available_today === "boolean"
+          ? body.is_available_today
+          : !item.is_available_today;
+      return HttpResponse.json({ ...item, is_available_today: nextValue });
+    }
+  ),
+
+  http.post("http://127.0.0.1:8000/api/staff/items/bulk-availability/", async ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    const body = await request.json();
+    const itemIds = Array.isArray(body?.item_ids) ? body.item_ids : [];
+    return HttpResponse.json({
+      updated_count: itemIds.length,
+      is_available_today: Boolean(body?.is_available_today),
+    });
   }),
 
   http.get("http://127.0.0.1:8000/api/menu/:slug/", ({ params, request }) => {

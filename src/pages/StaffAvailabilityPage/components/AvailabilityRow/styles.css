@@ -1,0 +1,180 @@
+.availability-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.9375rem 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.availability-row--unavailable {
+  background-color: var(--bg-subtle);
+}
+
+.availability-row--selected {
+  border-color: var(--text-primary);
+}
+
+.availability-row__checkbox-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+
+.availability-row__checkbox {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.availability-row__info {
+  min-width: 0;
+}
+
+.availability-row__title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.availability-row__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.availability-row__price {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.availability-row__badges {
+  margin-top: 0.375rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.availability-row__special-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: #fef3c7;
+  color: #92400e;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.availability-row__inactive-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.availability-row__desc {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.availability-row__action {
+  display: flex;
+  align-items: center;
+}
+
+.availability-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 7.75rem;
+  padding: 0.4375rem 0.6875rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.availability-switch:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.availability-switch--on {
+  background-color: var(--accent-soft);
+  border-color: #a7f3d0;
+  color: var(--accent-text);
+}
+
+.availability-switch--off {
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.availability-switch__track {
+  position: relative;
+  width: 2rem;
+  height: 1.125rem;
+  border-radius: var(--radius-pill);
+  background-color: #d6d3d1;
+  transition: background-color 150ms ease;
+  flex-shrink: 0;
+}
+
+.availability-switch--on .availability-switch__track {
+  background-color: #059669;
+}
+
+.availability-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  transition: transform 150ms ease;
+}
+
+.availability-switch--on .availability-switch__thumb {
+  transform: translateX(0.875rem);
+}
+
+@media (max-width: 540px) {
+  .availability-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .availability-row__action {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

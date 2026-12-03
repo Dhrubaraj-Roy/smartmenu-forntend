@@ -1,7 +1,84 @@
-.staff-availability-card {
-  max-width: 60rem;
+.staff-availability-board {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
 }
 
-.staff-availability-card__title {
+.staff-availability-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+}
+
+.staff-availability-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.staff-availability-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.25rem;
+}
+
+.staff-availability-section__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.staff-availability-section__count {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.staff-availability-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.staff-availability-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.staff-availability-alert__dismiss {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--danger-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.staff-availability-state {
+  text-align: center;
+  padding: 2.25rem 1.5rem;
+}
+
+.staff-availability-state__title {
   margin-top: 0.875rem;
+}
+
+.staff-availability-state__empty-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.staff-availability-state__actions {
+  margin-top: 1.25rem;
+  display: flex;
+  justify-content: center;
 }
