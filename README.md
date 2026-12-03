@@ -69,5 +69,5 @@ Local Django CORS configuration already allows `http://localhost:5173` and `http
 - [x] **Milestone 2:** API client, JWT auth session (`login`, silent `refresh`, protected staff routes)
 - [x] **Milestone 3:** Customer QR Public Menu (`/menu/:slug`) with two-section layout, filters & error states
 - [x] **Milestone 4:** Staff Portal — Daily Availability Board (restaurant switcher, optimistic toggles, bulk actions)
-- [ ] **Milestone 5:** Staff Portal — Category/Dish CRUD, staff profile settings & printable table QR codes
+- [x] **Milestone 5:** Staff Portal — Category/Dish CRUD, staff profile settings & printable table QR codes
 - [ ] **Milestone 6:** Automated tests (Vitest + RTL + MSW), accessibility polish & production deployment

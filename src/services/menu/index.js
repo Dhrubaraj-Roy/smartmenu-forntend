@@ -40,6 +40,26 @@ export function fetchStaffCategories(restaurantId, { signal } = {}) {
   return staffRequest("/api/staff/categories/", { params, signal });
 }
 
+export function createStaffCategory(payload) {
+  return staffRequest("/api/staff/categories/", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function updateStaffCategory(categoryId, payload) {
+  return staffRequest(`/api/staff/categories/${categoryId}/`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function deleteStaffCategory(categoryId) {
+  return staffRequest(`/api/staff/categories/${categoryId}/`, {
+    method: "DELETE",
+  });
+}
+
 export function fetchStaffItems(filters = {}, { signal } = {}) {
   const params = {};
 
@@ -70,6 +90,26 @@ export function fetchStaffItems(filters = {}, { signal } = {}) {
   }
 
   return staffRequest("/api/staff/items/", { params, signal });
+}
+
+export function createStaffItem(payload) {
+  return staffRequest("/api/staff/items/", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export function updateStaffItem(itemId, payload) {
+  return staffRequest(`/api/staff/items/${itemId}/`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function deleteStaffItem(itemId) {
+  return staffRequest(`/api/staff/items/${itemId}/`, {
+    method: "DELETE",
+  });
 }
 
 export function toggleItemAvailability(itemId, isAvailableToday) {

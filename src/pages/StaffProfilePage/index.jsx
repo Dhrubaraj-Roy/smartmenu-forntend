@@ -1,31 +1,49 @@
 import useAuth from "@/hooks/useAuth";
+import ChangePasswordForm from "./components/ChangePasswordForm";
+import ProfileForm from "./components/ProfileForm";
 import "./styles.css";
 
+function formatJoinedDate(dateString) {
+  if (!dateString) {
+    return "—";
+  }
+  const parsed = new Date(dateString);
+  if (Number.isNaN(parsed.getTime())) {
+    return dateString;
+  }
+  return parsed.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 const StaffProfilePage = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
 
   return (
-    <section className="sm-card staff-profile-card">
-      <span className="sm-badge sm-badge--success">Staff Account</span>
-      <h1 className="sm-card-title staff-profile-card__title">Profile &amp; Security</h1>
-      <dl className="staff-profile-grid">
-        <div>
-          <dt>Username</dt>
-          <dd>{user?.username || "—"}</dd>
-        </div>
-        <div>
-          <dt>Email</dt>
-          <dd>{user?.email || "—"}</dd>
-        </div>
-        <div>
-          <dt>Phone</dt>
-          <dd>{user?.phone_number || "—"}</dd>
-        </div>
-      </dl>
-      <p className="sm-card-subtitle">
-        Profile editing and password change controls will be completed in Milestone 5.
-      </p>
-    </section>
+    <div className="staff-profile-page">
+      <section className="sm-card staff-profile-card">
+        <span className="sm-badge sm-badge--success">Staff Account</span>
+        <h1 className="sm-card-title staff-profile-card__title">Profile &amp; Security</h1>
+        <p className="sm-card-subtitle">
+          Manage your contact details and keep your login credentials up to date.
+        </p>
+        <dl className="staff-profile-grid">
+          <div>
+            <dt>Username</dt>
+            <dd>{user?.username || "—"}</dd>
+          </div>
+          <div>
+            <dt>Member since</dt>
+            <dd>{formatJoinedDate(user?.date_joined)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <ProfileForm key={user?.id || "staff-user"} user={user} onProfileUpdated={refreshUser} />
+      <ChangePasswordForm />
+    </div>
   );
 };
 

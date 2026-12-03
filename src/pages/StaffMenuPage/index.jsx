@@ -1,15 +1,229 @@
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+
+import Button from "@/components/Button";
+import RestaurantSelector from "@/components/RestaurantSelector";
+import {
+  createStaffCategory,
+  createStaffItem,
+  deleteStaffCategory,
+  deleteStaffItem,
+  fetchStaffCategories,
+  fetchStaffItems,
+  fetchStaffRestaurants,
+  menuQueryKeys,
+  updateStaffCategory,
+  updateStaffItem,
+} from "@/services/menu";
+import CategoriesPanel from "./components/CategoriesPanel";
+import DishesPanel from "./components/DishesPanel";
+import TableQrCard from "./components/TableQrCard";
 import "./styles.css";
 
 const StaffMenuPage = () => {
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const restaurantsQuery = useQuery({
+    queryKey: menuQueryKeys.staffRestaurants(),
+    queryFn: ({ signal }) => fetchStaffRestaurants({ signal }),
+  });
+
+  const restaurants = useMemo(() => restaurantsQuery.data ?? [], [restaurantsQuery.data]);
+  const requestedRestaurantId = searchParams.get("restaurant");
+
+  const activeRestaurant = useMemo(() => {
+    if (restaurants.length === 0) {
+      return null;
+    }
+    return (
+      restaurants.find((restaurant) => String(restaurant.id) === String(requestedRestaurantId)) ||
+      restaurants[0]
+    );
+  }, [restaurants, requestedRestaurantId]);
+
+  const activeRestaurantId = activeRestaurant?.id ?? null;
+
+  const categoriesQuery = useQuery({
+    queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
+    queryFn: ({ signal }) => fetchStaffCategories(activeRestaurantId, { signal }),
+    enabled: activeRestaurantId !== null,
+  });
+
+  const itemsQuery = useQuery({
+    queryKey: menuQueryKeys.staffItems(activeRestaurantId, { restaurant: activeRestaurantId }),
+    queryFn: ({ signal }) => fetchStaffItems({ restaurant: activeRestaurantId }, { signal }),
+    enabled: activeRestaurantId !== null,
+  });
+
+  const categories = useMemo(() => {
+    const raw = categoriesQuery.data ?? [];
+    return [...raw].sort((a, b) => {
+      if (a.display_order !== b.display_order) {
+        return a.display_order - b.display_order;
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }, [categoriesQuery.data]);
+
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
+
+  const itemCountByCategory = useMemo(() => {
+    const counts = new Map();
+    for (const item of items) {
+      counts.set(item.category, (counts.get(item.category) || 0) + 1);
+    }
+    return counts;
+  }, [items]);
+
+  const invalidateMenuCaches = () => {
+    if (activeRestaurantId !== null) {
+      queryClient.invalidateQueries({
+        queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
+      });
+      queryClient.invalidateQueries({ queryKey: menuQueryKeys.staffItemsRoot(activeRestaurantId) });
+    }
+    if (activeRestaurant?.slug) {
+      queryClient.invalidateQueries({ queryKey: ["public-menu", activeRestaurant.slug] });
+    }
+  };
+
+  const createCategoryMutation = useMutation({
+    mutationFn: (payload) => createStaffCategory({ ...payload, restaurant: activeRestaurantId }),
+    onSuccess: invalidateMenuCaches,
+  });
+
+  const updateCategoryMutation = useMutation({
+    mutationFn: ({ categoryId, payload }) => updateStaffCategory(categoryId, payload),
+    onSuccess: invalidateMenuCaches,
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: (categoryId) => deleteStaffCategory(categoryId),
+    onSuccess: invalidateMenuCaches,
+  });
+
+  const createItemMutation = useMutation({
+    mutationFn: (payload) => createStaffItem({ ...payload, restaurant: activeRestaurantId }),
+    onSuccess: invalidateMenuCaches,
+  });
+
+  const updateItemMutation = useMutation({
+    mutationFn: ({ itemId, payload }) => updateStaffItem(itemId, payload),
+    onSuccess: invalidateMenuCaches,
+  });
+
+  const deleteItemMutation = useMutation({
+    mutationFn: (itemId) => deleteStaffItem(itemId),
+    onSuccess: invalidateMenuCaches,
+  });
+
+  const handleSelectRestaurant = (nextId) => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("restaurant", nextId);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  if (restaurantsQuery.isLoading) {
+    return (
+      <section className="sm-card staff-menu-state" role="status" aria-label="Loading menu manager">
+        <p className="sm-card-subtitle">Loading your restaurant menu workspace…</p>
+      </section>
+    );
+  }
+
+  if (restaurantsQuery.isError) {
+    return (
+      <section className="sm-card staff-menu-state" aria-live="polite">
+        <span className="sm-badge">Unable to load</span>
+        <h1 className="sm-card-title staff-menu-state__title">Could not load restaurants</h1>
+        <p className="sm-card-subtitle">
+          {restaurantsQuery.error?.message || "Please check your connection and try again."}
+        </p>
+        <div className="staff-menu-state__actions">
+          <Button onClick={() => restaurantsQuery.refetch()}>Try again</Button>
+        </div>
+      </section>
+    );
+  }
+
+  if (restaurants.length === 0) {
+    return (
+      <section className="sm-card staff-menu-state">
+        <span className="sm-badge">No Assignment</span>
+        <h1 className="sm-card-title staff-menu-state__title">No restaurants assigned yet</h1>
+        <p className="sm-card-subtitle">
+          Ask an administrator to assign your staff account to a restaurant so you can manage
+          categories, dishes, and QR codes.
+        </p>
+      </section>
+    );
+  }
+
   return (
-    <section className="sm-card staff-menu-card">
-      <span className="sm-badge sm-badge--success">Coming in Milestone 5</span>
-      <h1 className="sm-card-title staff-menu-card__title">Categories, Dishes &amp; Table QR</h1>
-      <p className="sm-card-subtitle">
-        Create menu sections, manage dishes, and print table QR cards pointing to your
-        restaurant&apos;s public menu link.
-      </p>
-    </section>
+    <div className="staff-menu-page">
+      <header className="sm-card staff-menu-header no-print">
+        <div className="staff-menu-header__top">
+          <div>
+            <h1 className="sm-card-title">Categories, Dishes &amp; Table QR</h1>
+            <p className="sm-card-subtitle">
+              Build your menu sections, update dish pricing and dietary tags, and print table QR
+              cards.
+            </p>
+          </div>
+
+          <Link
+            to={`/menu/${activeRestaurant.slug}`}
+            className="staff-menu-header__preview-link"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span>View public menu</span>
+            <ExternalLink size={14} aria-hidden="true" />
+          </Link>
+        </div>
+
+        <RestaurantSelector
+          restaurants={restaurants}
+          activeRestaurant={activeRestaurant}
+          onSelectRestaurant={handleSelectRestaurant}
+          selectId="staff-menu-restaurant-select"
+        />
+      </header>
+
+      <div className="staff-menu-grid">
+        <CategoriesPanel
+          key={`categories-${activeRestaurantId}`}
+          categories={categories}
+          itemCountByCategory={itemCountByCategory}
+          onCreateCategory={(payload) => createCategoryMutation.mutateAsync(payload)}
+          onUpdateCategory={(categoryId, payload) =>
+            updateCategoryMutation.mutateAsync({ categoryId, payload })
+          }
+          onDeleteCategory={(categoryId) => deleteCategoryMutation.mutateAsync(categoryId)}
+          isCreating={createCategoryMutation.isPending}
+          isUpdating={updateCategoryMutation.isPending}
+          isDeleting={deleteCategoryMutation.isPending}
+        />
+
+        <TableQrCard key={`qr-${activeRestaurantId}`} restaurant={activeRestaurant} />
+      </div>
+
+      <DishesPanel
+        key={`dishes-${activeRestaurantId}`}
+        categories={categories}
+        items={items}
+        currency={activeRestaurant.currency || "INR"}
+        onCreateItem={(payload) => createItemMutation.mutateAsync(payload)}
+        onUpdateItem={(itemId, payload) => updateItemMutation.mutateAsync({ itemId, payload })}
+        onDeleteItem={(itemId) => deleteItemMutation.mutateAsync(itemId)}
+        isCreating={createItemMutation.isPending}
+        isUpdating={updateItemMutation.isPending}
+        isDeleting={deleteItemMutation.isPending}
+      />
+    </div>
   );
 };
 

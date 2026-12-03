@@ -1,6 +1,7 @@
-import { ExternalLink, Store } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import RestaurantSelector from "@/components/RestaurantSelector";
 import "./styles.css";
 
 const AvailabilityHeader = ({
@@ -11,8 +12,6 @@ const AvailabilityHeader = ({
   totalCount,
   isItemsLoading,
 }) => {
-  const hasMultipleRestaurants = restaurants.length > 1;
-
   return (
     <header className="availability-header">
       <div className="availability-header__top">
@@ -44,39 +43,11 @@ const AvailabilityHeader = ({
         )}
       </div>
 
-      {activeRestaurant && (
-        <div className="availability-header__restaurant-bar">
-          <div className="availability-header__restaurant-label">
-            <Store size={16} aria-hidden="true" />
-            {hasMultipleRestaurants ? (
-              <label htmlFor="staff-restaurant-select">Active restaurant</label>
-            ) : (
-              <span>Restaurant</span>
-            )}
-          </div>
-
-          {hasMultipleRestaurants ? (
-            <select
-              id="staff-restaurant-select"
-              className="availability-header__select"
-              value={String(activeRestaurant.id)}
-              onChange={(event) => onSelectRestaurant(event.target.value)}
-            >
-              {restaurants.map((restaurant) => (
-                <option key={restaurant.id} value={String(restaurant.id)}>
-                  {restaurant.name}
-                  {!restaurant.is_active ? " (Inactive)" : ""}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="availability-header__single-name">
-              <strong>{activeRestaurant.name}</strong>
-              {!activeRestaurant.is_active && <span className="sm-badge">Inactive</span>}
-            </div>
-          )}
-        </div>
-      )}
+      <RestaurantSelector
+        restaurants={restaurants}
+        activeRestaurant={activeRestaurant}
+        onSelectRestaurant={onSelectRestaurant}
+      />
     </header>
   );
 };

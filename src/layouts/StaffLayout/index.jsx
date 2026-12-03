@@ -25,7 +25,7 @@ const StaffLayout = ({ children }) => {
 
   return (
     <div className="staff-shell">
-      <header className="staff-topbar">
+      <header className="staff-topbar no-print">
         <div className="staff-topbar__inner">
           <div className="staff-brand">
             <span className="staff-brand__title">Smart Menu</span>

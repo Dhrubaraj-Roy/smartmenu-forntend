@@ -1,5 +1,8 @@
-.staff-profile-card {
-  max-width: 60rem;
+.staff-profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 56rem;
 }
 
 .staff-profile-card__title {
@@ -7,7 +10,7 @@
 }
 
 .staff-profile-grid {
-  margin: 1.25rem 0;
+  margin: 1.25rem 0 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1rem;

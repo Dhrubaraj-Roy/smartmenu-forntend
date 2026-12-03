@@ -338,6 +338,28 @@ export const defaultHandlers = [
     );
   }),
 
+  http.patch("http://127.0.0.1:8000/api/auth/me/", async ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    const body = await request.json();
+    return HttpResponse.json({ ...mockStaffUser, ...body });
+  }),
+
+  http.post("http://127.0.0.1:8000/api/auth/change-password/", async ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    const body = await request.json();
+    if (body?.old_password !== "StrongPass123!") {
+      return HttpResponse.json(
+        { old_password: ["Current password is incorrect."] },
+        { status: 400 }
+      );
+    }
+    return HttpResponse.json({ detail: "Password updated successfully." });
+  }),
+
   http.get("http://127.0.0.1:8000/api/staff/restaurants/", ({ request }) => {
     if (!isValidStaffAuth(request)) {
       return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
