@@ -1,8 +1,12 @@
+import { LayoutGrid, List } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
 import Button from "@/components/Button";
+import CategoryGrid from "@/components/CategoryGrid";
+import CategoryVisual from "@/components/CategoryVisual";
+import { getCategoryVisual } from "@/helpers/categoryVisuals";
 import useDebounce from "@/hooks/useDebounce";
 import {
   bulkUpdateAvailability,
@@ -12,6 +16,7 @@ import {
   menuQueryKeys,
   toggleItemAvailability,
 } from "@/services/menu";
+import AvailabilityCategoryModal from "./components/AvailabilityCategoryModal";
 import AvailabilityFilters from "./components/AvailabilityFilters";
 import AvailabilityHeader from "./components/AvailabilityHeader";
 import AvailabilityRow from "./components/AvailabilityRow";
@@ -55,6 +60,8 @@ const StaffAvailabilityPage = () => {
   const [dietaryFilter, setDietaryFilter] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
   const [actionError, setActionError] = useState("");
+  const [viewMode, setViewMode] = useState("boxes");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
 
   const debouncedSearch = useDebounce(searchInput, 250);
 
@@ -127,6 +134,11 @@ const StaffAvailabilityPage = () => {
   const groupedSections = useMemo(
     () => groupItemsByCategory(items, categories),
     [items, categories]
+  );
+
+  const selectedCategory = useMemo(
+    () => groupedSections.find((section) => section.id === selectedCategoryId) || null,
+    [groupedSections, selectedCategoryId]
   );
 
   const availableCount = useMemo(
@@ -261,6 +273,7 @@ const StaffAvailabilityPage = () => {
     setSearchParams(nextParams, { replace: true });
     setCategoryFilter("");
     setSelectedIds([]);
+    setSelectedCategoryId(null);
     setActionError("");
   };
 
@@ -277,6 +290,20 @@ const StaffAvailabilityPage = () => {
     );
   };
 
+  const handleSelectCategoryItems = (categoryItemIds, shouldSelect) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of categoryItemIds) {
+        if (shouldSelect) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      }
+      return Array.from(next);
+    });
+  };
+
   const handleToggleSelectAllVisible = () => {
     if (allVisibleSelected) {
       setSelectedIds([]);
@@ -291,6 +318,10 @@ const StaffAvailabilityPage = () => {
       nextAvailable: !item.is_available_today,
     });
   };
+
+  const isItemUpdating = (itemId) =>
+    (singleToggleMutation.isPending && singleToggleMutation.variables?.item?.id === itemId) ||
+    bulkMutation.isPending;
 
   if (restaurantsQuery.isLoading) {
     return <BoardSkeleton />;
@@ -328,6 +359,8 @@ const StaffAvailabilityPage = () => {
     );
   }
 
+  const showCategoryBoxes = !hasActiveFilters && viewMode === "boxes";
+
   return (
     <div className="staff-availability-board">
       <AvailabilityHeader
@@ -356,6 +389,41 @@ const StaffAvailabilityPage = () => {
         onToggleSelectAllVisible={handleToggleSelectAllVisible}
         isFetching={itemsQuery.isFetching && !itemsQuery.isLoading}
       />
+
+      {!hasActiveFilters && items.length > 0 && (
+        <div className="staff-view-bar">
+          <p className="staff-view-bar__hint">
+            {showCategoryBoxes
+              ? "Click any category box to toggle dishes or mark an entire section"
+              : "Showing all dishes in a flat list"}
+          </p>
+          <div className="staff-view-tabs" role="tablist" aria-label="Availability board view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "boxes"}
+              className={`staff-view-tab ${viewMode === "boxes" ? "staff-view-tab--active" : ""}`.trim()}
+              onClick={() => setViewMode("boxes")}
+            >
+              <LayoutGrid size={14} aria-hidden="true" />
+              <span>Category boxes</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "list"}
+              className={`staff-view-tab ${viewMode === "list" ? "staff-view-tab--active" : ""}`.trim()}
+              onClick={() => {
+                setViewMode("list");
+                setSelectedCategoryId(null);
+              }}
+            >
+              <List size={14} aria-hidden="true" />
+              <span>All dishes list</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {actionError && (
         <div className="sm-alert-error staff-availability-alert" role="alert">
@@ -400,48 +468,78 @@ const StaffAvailabilityPage = () => {
             </div>
           )}
         </section>
+      ) : showCategoryBoxes ? (
+        <CategoryGrid
+          categories={groupedSections}
+          currency={activeRestaurant?.currency || "INR"}
+          alwaysShowAvailabilityBadge
+          ctaLabel="Manage"
+          onSelectCategory={(category) => setSelectedCategoryId(category.id)}
+        />
       ) : (
         <div className="staff-availability-sections">
-          {groupedSections.map((section) => (
-            <section
-              key={section.id}
-              className="staff-availability-section"
-              aria-labelledby={`staff-category-${section.id}`}
-            >
-              <div className="staff-availability-section__head">
-                <h2
-                  id={`staff-category-${section.id}`}
-                  className="staff-availability-section__title"
-                >
-                  {section.name}
-                </h2>
-                <span className="staff-availability-section__count">
-                  {section.items.filter((entry) => entry.is_available_today).length} /{" "}
-                  {section.items.length} available
-                </span>
-              </div>
+          {groupedSections.map((section) => {
+            const visual = getCategoryVisual(section.name);
+            return (
+              <section
+                key={section.id}
+                className="staff-availability-section"
+                aria-labelledby={`staff-category-${section.id}`}
+              >
+                <div className="staff-availability-section__head">
+                  <div className="staff-availability-section__identity">
+                    <div className="staff-availability-section__thumb">
+                      <CategoryVisual visual={visual} alt="" showIconBadge={false} />
+                    </div>
+                    <h2
+                      id={`staff-category-${section.id}`}
+                      className="staff-availability-section__title"
+                    >
+                      {section.name}
+                    </h2>
+                  </div>
+                  <span className="staff-availability-section__count">
+                    {section.items.filter((entry) => entry.is_available_today).length} /{" "}
+                    {section.items.length} available
+                  </span>
+                </div>
 
-              <div className="staff-availability-section__list">
-                {section.items.map((item) => (
-                  <AvailabilityRow
-                    key={item.id}
-                    item={item}
-                    currency={activeRestaurant?.currency || "INR"}
-                    isSelected={selectedIdSet.has(item.id)}
-                    isUpdating={
-                      (singleToggleMutation.isPending &&
-                        singleToggleMutation.variables?.item?.id === item.id) ||
-                      bulkMutation.isPending
-                    }
-                    onToggleSelect={handleToggleSelectItem}
-                    onToggleAvailability={handleToggleSingleAvailability}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
+                <div className="staff-availability-section__list">
+                  {section.items.map((item) => (
+                    <AvailabilityRow
+                      key={item.id}
+                      item={item}
+                      currency={activeRestaurant?.currency || "INR"}
+                      isSelected={selectedIdSet.has(item.id)}
+                      isUpdating={isItemUpdating(item.id)}
+                      onToggleSelect={handleToggleSelectItem}
+                      onToggleAvailability={handleToggleSingleAvailability}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
+
+      <AvailabilityCategoryModal
+        key={selectedCategory?.id ?? "closed"}
+        category={selectedCategory}
+        categories={groupedSections}
+        currency={activeRestaurant?.currency || "INR"}
+        selectedIdSet={selectedIdSet}
+        isBulkPending={bulkMutation.isPending}
+        isItemUpdating={isItemUpdating}
+        onToggleSelect={handleToggleSelectItem}
+        onSelectCategoryItems={handleSelectCategoryItems}
+        onToggleAvailability={handleToggleSingleAvailability}
+        onBulkCategoryAvailability={(itemIds, isAvailableToday) =>
+          bulkMutation.mutate({ itemIds, isAvailableToday })
+        }
+        onSelectCategory={(category) => setSelectedCategoryId(category.id)}
+        onClose={() => setSelectedCategoryId(null)}
+      />
 
       <BulkActionBar
         selectedCount={effectiveSelectedIds.length}

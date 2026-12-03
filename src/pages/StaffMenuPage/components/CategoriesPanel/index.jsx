@@ -2,7 +2,9 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import Button from "@/components/Button";
+import CategoryVisual from "@/components/CategoryVisual";
 import Input from "@/components/Input";
+import { getCategoryVisual } from "@/helpers/categoryVisuals";
 import "./styles.css";
 
 const CategoriesPanel = ({
@@ -199,7 +201,14 @@ const CategoriesPanel = ({
                   </form>
                 ) : (
                   <div className="category-item__row">
-                    <div>
+                    <div className="category-item__identity">
+                      <div className="category-item__thumb">
+                        <CategoryVisual
+                          visual={getCategoryVisual(category.name)}
+                          alt=""
+                          showIconBadge={false}
+                        />
+                      </div>
                       <div className="category-item__title-line">
                         <span className="category-item__name">{category.name}</span>
                         <span className="sm-badge">Order {category.display_order}</span>

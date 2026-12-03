@@ -3,11 +3,18 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  padding: 1rem;
+  padding: 0.9375rem 1rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  transition: border-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.dish-card:hover {
+  border-color: var(--text-secondary);
+  box-shadow: var(--shadow-card);
 }
 
 .dish-card--unavailable {
@@ -69,6 +76,7 @@
   flex-shrink: 0;
   font-size: 0.9375rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   white-space: nowrap;
 }
