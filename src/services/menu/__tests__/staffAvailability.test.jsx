@@ -29,7 +29,7 @@ function renderStaffAvailability(initialPath = "/staff") {
 }
 
 describe("Staff Daily Availability Board (/staff)", () => {
-  it("auto-selects a single assigned restaurant without showing a switcher dropdown", async () => {
+  it("auto-selects a single assigned restaurant and displays category boxes with modal drilldown", async () => {
     server.use(
       http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
         return HttpResponse.json([mockStaffRestaurants[0]]);
@@ -44,23 +44,32 @@ describe("Staff Daily Availability Board (/staff)", () => {
     expect(screen.getByText("Spice Garden")).toBeInTheDocument();
     expect(screen.queryByLabelText("Active restaurant")).not.toBeInTheDocument();
 
-    expect(await screen.findByText("Paneer Tikka")).toBeInTheDocument();
+    const startersBox = await screen.findByRole("button", { name: /Open Starters/i });
+    expect(startersBox).toBeInTheDocument();
     expect(screen.getByText("2 of 3 available today")).toBeInTheDocument();
+
+    fireEvent.click(startersBox);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Paneer Tikka")).toBeInTheDocument();
   });
 
-  it("switches between assigned restaurants and loads that restaurant's dishes", async () => {
+  it("switches between assigned restaurants and loads that restaurant's category boxes", async () => {
     renderStaffAvailability();
 
     const select = await screen.findByLabelText("Active restaurant");
-    expect(await screen.findByText("Paneer Tikka")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Open Starters/i })).toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: "2" } });
 
-    expect(await screen.findByText("Cold Brew")).toBeInTheDocument();
-    expect(screen.queryByText("Paneer Tikka")).not.toBeInTheDocument();
+    const drinksBox = await screen.findByRole("button", { name: /Open Drinks/i });
+    expect(screen.queryByRole("button", { name: /Open Starters/i })).not.toBeInTheDocument();
+
+    fireEvent.click(drinksBox);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Cold Brew")).toBeInTheDocument();
   });
 
-  it("applies optimistic toggle immediately and persists when server succeeds", async () => {
+  it("applies optimistic toggle immediately inside category modal and persists when server succeeds", async () => {
     let statefulItems = mockStaffItems.map((item) => ({ ...item }));
     let resolvePatch;
     const patchPending = new Promise((resolve) => {
@@ -90,7 +99,10 @@ describe("Staff Daily Availability Board (/staff)", () => {
 
     renderStaffAvailability();
 
-    const paneerSwitch = await screen.findByRole("switch", {
+    fireEvent.click(await screen.findByRole("button", { name: /Open Starters/i }));
+    const dialog = await screen.findByRole("dialog");
+
+    const paneerSwitch = within(dialog).getByRole("switch", {
       name: "Toggle availability for Paneer Tikka",
     });
     expect(paneerSwitch).toHaveAttribute("aria-checked", "true");
@@ -118,7 +130,10 @@ describe("Staff Daily Availability Board (/staff)", () => {
 
     renderStaffAvailability();
 
-    const gulabSwitch = await screen.findByRole("switch", {
+    fireEvent.click(await screen.findByRole("button", { name: /Open Desserts/i }));
+    const dialog = await screen.findByRole("dialog");
+
+    const gulabSwitch = within(dialog).getByRole("switch", {
       name: "Toggle availability for Gulab Jamun",
     });
     expect(gulabSwitch).toHaveAttribute("aria-checked", "false");
@@ -133,7 +148,7 @@ describe("Staff Daily Availability Board (/staff)", () => {
     });
   });
 
-  it("supports bulk selection and updates availability for multiple dishes at once", async () => {
+  it("supports bulk selection in All dishes list view and updates availability for multiple dishes", async () => {
     let statefulItems = mockStaffItems.map((item) => ({ ...item }));
     let capturedBulkBody = null;
 
@@ -158,6 +173,8 @@ describe("Staff Daily Availability Board (/staff)", () => {
     );
 
     renderStaffAvailability();
+
+    fireEvent.click(await screen.findByRole("tab", { name: /All dishes list/i }));
 
     const paneerCheckbox = await screen.findByLabelText("Select Paneer Tikka");
     const kebabCheckbox = screen.getByLabelText("Select Chicken Seekh Kebab");
@@ -190,10 +207,50 @@ describe("Staff Daily Availability Board (/staff)", () => {
     });
   });
 
+  it("supports bulk-updating an entire category inside the category modal", async () => {
+    let statefulItems = mockStaffItems.map((item) => ({ ...item }));
+    let capturedBulkBody = null;
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/items/", ({ request }) => {
+        const url = new URL(request.url);
+        return HttpResponse.json(filterStaffItems(statefulItems, url));
+      }),
+      http.post("http://127.0.0.1:8000/api/staff/items/bulk-availability/", async ({ request }) => {
+        capturedBulkBody = await request.json();
+        const idSet = new Set(capturedBulkBody.item_ids);
+        statefulItems = statefulItems.map((item) =>
+          idSet.has(item.id)
+            ? { ...item, is_available_today: capturedBulkBody.is_available_today }
+            : item
+        );
+        return HttpResponse.json({
+          updated_count: capturedBulkBody.item_ids.length,
+          is_available_today: capturedBulkBody.is_available_today,
+        });
+      })
+    );
+
+    renderStaffAvailability();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Open Starters/i }));
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark all unavailable" }));
+
+    await waitFor(() => {
+      expect(capturedBulkBody).toEqual({
+        item_ids: [10, 11],
+        is_available_today: false,
+      });
+      expect(within(dialog).getByText("0 of 2 available today")).toBeInTheDocument();
+    });
+  });
+
   it("filters by category, status, dietary tag, search and shows clean empty assignment state", async () => {
     renderStaffAvailability();
 
-    expect(await screen.findByText("Paneer Tikka")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Open Starters/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Unavailable" }));
 
@@ -205,8 +262,8 @@ describe("Staff Daily Availability Board (/staff)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Paneer Tikka")).toBeInTheDocument();
-      expect(screen.getByText("Chicken Seekh Kebab")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Open Starters/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Open Desserts/i })).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByLabelText("Filter by category"), {
@@ -214,6 +271,7 @@ describe("Staff Daily Availability Board (/staff)", () => {
     });
 
     await waitFor(() => {
+      expect(screen.getByText("Paneer Tikka")).toBeInTheDocument();
       expect(screen.queryByText("Gulab Jamun")).not.toBeInTheDocument();
     });
 
@@ -249,6 +307,7 @@ describe("Staff Daily Availability Board (/staff)", () => {
 
     renderStaffAvailability();
 
+    fireEvent.click(await screen.findByRole("tab", { name: /All dishes list/i }));
     expect(await screen.findByText("Paneer Tikka")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Select all \(3\)/i }));
 

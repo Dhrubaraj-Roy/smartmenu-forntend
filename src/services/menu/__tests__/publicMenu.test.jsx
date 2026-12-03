@@ -18,21 +18,165 @@ function renderMenuRoute(path = "/menu/spice-garden") {
 }
 
 describe("Public QR Menu (/menu/:slug)", () => {
-  it("renders Available Today above All Dishes and marks unavailable dishes clearly", async () => {
+  it("renders category boxes, opens category popup modal on click, and marks unavailable dishes in All Dishes", async () => {
     renderMenuRoute("/menu/spice-garden");
 
     expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
 
-    const availableSection = screen.getByRole("region", { name: "Available Today" });
-    const allDishesSection = screen.getByRole("region", { name: "All Dishes" });
+    const startersBox = screen.getByRole("button", { name: /Open Starters/i });
+    expect(startersBox).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open Desserts/i })).not.toBeInTheDocument();
 
-    expect(within(availableSection).getByText("Paneer Tikka")).toBeInTheDocument();
-    expect(within(availableSection).getByText("Chicken Seekh Kebab")).toBeInTheDocument();
-    expect(within(availableSection).queryByText("Gulab Jamun")).not.toBeInTheDocument();
+    fireEvent.click(startersBox);
 
-    expect(within(allDishesSection).getByText("Gulab Jamun")).toBeInTheDocument();
-    expect(within(allDishesSection).getByText("Unavailable today")).toBeInTheDocument();
-    expect(within(allDishesSection).getByText(/Chef's Special/i)).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Starters" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Paneer Tikka")).toBeInTheDocument();
+    expect(within(dialog).getByText("Chicken Seekh Kebab")).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close category menu" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /All Dishes/i }));
+
+    const dessertsBox = await screen.findByRole("button", { name: /Open Desserts/i });
+    fireEvent.click(dessertsBox);
+
+    const dessertsDialog = await screen.findByRole("dialog");
+    expect(within(dessertsDialog).getByText("Gulab Jamun")).toBeInTheDocument();
+    expect(within(dessertsDialog).getByText("Unavailable today")).toBeInTheDocument();
+  });
+
+  it("groups multi-category menus into culinary super-sections with quick group pills", async () => {
+    server.use(
+      http.get("http://127.0.0.1:8000/api/menu/gupchup-cafe/", () =>
+        HttpResponse.json({
+          name: "Gupchup Cafe & Restaurant",
+          slug: "gupchup-cafe",
+          description: "Fresh tea, momos, and Indian classics.",
+          currency: "INR",
+          available_today: [
+            {
+              id: 1,
+              name: "Tea & Coffee",
+              display_order: 0,
+              items: [
+                {
+                  id: 101,
+                  name: "Special Elaichi Tea",
+                  description: "",
+                  price: "30.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: false,
+                  display_order: 0,
+                },
+              ],
+            },
+            {
+              id: 2,
+              name: "Momo",
+              display_order: 1,
+              items: [
+                {
+                  id: 102,
+                  name: "Veg Momo (Full)",
+                  description: "",
+                  price: "60.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: true,
+                  display_order: 0,
+                },
+              ],
+            },
+            {
+              id: 3,
+              name: "Pizza",
+              display_order: 2,
+              items: [
+                {
+                  id: 103,
+                  name: "Paneer Pizza",
+                  description: "",
+                  price: "150.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: false,
+                  display_order: 0,
+                },
+              ],
+            },
+          ],
+          all_dishes: [
+            {
+              id: 1,
+              name: "Tea & Coffee",
+              display_order: 0,
+              items: [
+                {
+                  id: 101,
+                  name: "Special Elaichi Tea",
+                  description: "",
+                  price: "30.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: false,
+                  display_order: 0,
+                },
+              ],
+            },
+            {
+              id: 2,
+              name: "Momo",
+              display_order: 1,
+              items: [
+                {
+                  id: 102,
+                  name: "Veg Momo (Full)",
+                  description: "",
+                  price: "60.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: true,
+                  display_order: 0,
+                },
+              ],
+            },
+            {
+              id: 3,
+              name: "Pizza",
+              display_order: 2,
+              items: [
+                {
+                  id: 103,
+                  name: "Paneer Pizza",
+                  description: "",
+                  price: "150.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: false,
+                  display_order: 0,
+                },
+              ],
+            },
+          ],
+        })
+      )
+    );
+
+    renderMenuRoute("/menu/gupchup-cafe");
+
+    expect(
+      await screen.findByRole("heading", { name: "Gupchup Cafe & Restaurant" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Sips & Refreshments" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Starters, Momos & Soups" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Noodles, Pasta & Pizza" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Sips & Refreshments/i }));
+    expect(screen.getByRole("button", { name: /Open Tea & Coffee/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open Pizza/i })).not.toBeInTheDocument();
   });
 
   it("applies dietary, special, and debounced search filters and clears them cleanly", async () => {
@@ -43,18 +187,17 @@ describe("Public QR Menu (/menu/:slug)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Veg" }));
 
     await waitFor(() => {
-      const availableSection = screen.getByRole("region", { name: "Available Today" });
-      expect(within(availableSection).getByText("Paneer Tikka")).toBeInTheDocument();
-      expect(within(availableSection).queryByText("Chicken Seekh Kebab")).not.toBeInTheDocument();
+      const startersBox = screen.getByRole("button", { name: /Open Starters/i });
+      expect(startersBox).toHaveAttribute("aria-label", "Open Starters (1 dish)");
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Chef's Specials/i }));
 
-    await waitFor(() => {
-      const allDishesSection = screen.getByRole("region", { name: "All Dishes" });
-      expect(within(allDishesSection).getByText("Paneer Tikka")).toBeInTheDocument();
-      expect(within(allDishesSection).queryByText("Gulab Jamun")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
+      target: { value: "Paneer" },
     });
+
+    expect(await screen.findByText("Paneer Tikka")).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search dishes" }), {
       target: { value: "does-not-exist" },
@@ -67,25 +210,26 @@ describe("Public QR Menu (/menu/:slug)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" })[0]);
 
     await waitFor(() => {
-      const allDishesSection = screen.getByRole("region", { name: "All Dishes" });
-      expect(within(allDishesSection).getByText("Chicken Seekh Kebab")).toBeInTheDocument();
-      expect(within(allDishesSection).getByText("Gulab Jamun")).toBeInTheDocument();
+      const startersBox = screen.getByRole("button", { name: /Open Starters/i });
+      expect(startersBox).toHaveAttribute("aria-label", "Open Starters (2 dishes)");
     });
   });
 
-  it("shows empty notice in Available Today while keeping All Dishes visible when closed for the day", async () => {
+  it("shows empty notice in Available Today and switches smoothly to All Dishes when closed", async () => {
     renderMenuRoute("/menu/closed-cafe");
 
     expect(await screen.findByRole("heading", { name: "Closed Cafe" })).toBeInTheDocument();
 
-    const availableSection = screen.getByRole("region", { name: "Available Today" });
-    const allDishesSection = screen.getByRole("region", { name: "All Dishes" });
+    expect(screen.getByText(/No dishes are marked available today right now/i)).toBeInTheDocument();
 
-    expect(
-      within(availableSection).getByText(/No dishes are marked available today right now/i)
-    ).toBeInTheDocument();
-    expect(within(allDishesSection).getByText("Cold Brew")).toBeInTheDocument();
-    expect(within(allDishesSection).getByText("Unavailable today")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Browse All Dishes/i }));
+
+    const drinksBox = await screen.findByRole("button", { name: /Open Drinks/i });
+    fireEvent.click(drinksBox);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Cold Brew")).toBeInTheDocument();
+    expect(within(dialog).getByText("Unavailable today")).toBeInTheDocument();
   });
 
   it("renders a 404 not-found view for unknown or inactive restaurants", async () => {
