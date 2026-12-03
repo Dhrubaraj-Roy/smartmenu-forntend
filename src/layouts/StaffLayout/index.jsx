@@ -2,6 +2,7 @@ import { ClipboardCheck, LogOut, UserCircle2, UtensilsCrossed } from "lucide-rea
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
+import ThemeToggle from "@/components/ThemeToggle";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
 
@@ -50,6 +51,7 @@ const StaffLayout = ({ children }) => {
 
           <div className="staff-account">
             <span className="staff-account__name">{displayName}</span>
+            <ThemeToggle compact />
             <Button variant="ghost" onClick={handleLogout}>
               <LogOut size={16} aria-hidden="true" />
               <span>Sign out</span>

@@ -76,8 +76,8 @@
   gap: 0.25rem;
   padding: 0.125rem 0.5rem;
   border-radius: var(--radius-pill);
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--special-bg);
+  color: var(--special-text);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -128,7 +128,7 @@
 
 .availability-switch--on {
   background-color: var(--accent-soft);
-  border-color: #a7f3d0;
+  border-color: var(--accent-border);
   color: var(--accent-text);
 }
 
@@ -143,13 +143,13 @@
   width: 2rem;
   height: 1.125rem;
   border-radius: var(--radius-pill);
-  background-color: #d6d3d1;
+  background-color: var(--switch-track-off);
   transition: background-color 150ms ease;
   flex-shrink: 0;
 }
 
 .availability-switch--on .availability-switch__track {
-  background-color: #059669;
+  background-color: var(--switch-track-on);
 }
 
 .availability-switch__thumb {
@@ -159,7 +159,7 @@
   width: 0.875rem;
   height: 0.875rem;
   border-radius: 50%;
-  background-color: #ffffff;
+  background-color: var(--switch-thumb);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
   transition: transform 150ms ease;
 }

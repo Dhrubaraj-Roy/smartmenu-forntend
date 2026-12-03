@@ -27,7 +27,7 @@
 }
 
 .sm-field__input[aria-invalid="true"] {
-  border-color: #ef4444;
+  border-color: var(--danger-accent);
 }
 
 .sm-field__error {

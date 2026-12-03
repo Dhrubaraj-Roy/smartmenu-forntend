@@ -26,17 +26,17 @@
 }
 
 .dietary-badge--veg {
-  color: #15803d;
+  color: var(--dietary-veg);
 }
 
 .dietary-badge--vegan {
-  color: #047857;
+  color: var(--dietary-vegan);
 }
 
 .dietary-badge--non-veg {
-  color: #b91c1c;
+  color: var(--dietary-non-veg);
 }
 
 .dietary-badge--egg {
-  color: #b45309;
+  color: var(--dietary-egg);
 }

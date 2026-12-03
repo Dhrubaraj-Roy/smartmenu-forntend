@@ -30,14 +30,26 @@
   background-color: var(--accent-primary-hover);
 }
 
+.sm-btn--secondary,
 .sm-btn--outline {
   background-color: var(--bg-surface);
   border-color: var(--border-subtle);
   color: var(--text-primary);
 }
 
+.sm-btn--secondary:hover:not(:disabled),
 .sm-btn--outline:hover:not(:disabled) {
   background-color: var(--bg-subtle);
+}
+
+.sm-btn--danger {
+  background-color: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.sm-btn--danger:hover:not(:disabled) {
+  filter: brightness(0.96);
 }
 
 .sm-btn--ghost {

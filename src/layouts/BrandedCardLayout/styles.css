@@ -1,9 +1,16 @@
 .branded-layout {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2.5rem 1.25rem;
+}
+
+.branded-layout__theme {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
 }
 
 .branded-layout > .sm-card {

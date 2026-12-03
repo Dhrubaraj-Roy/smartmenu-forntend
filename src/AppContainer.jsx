@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import ErrorBoundary from "@/components/ErrorBoundary";
 import AuthProvider from "@/context/AuthProvider";
+import ThemeProvider from "@/context/ThemeProvider";
 import { createAppQueryClient } from "@/helpers/queryClient";
 
 const AppContainer = ({ children }) => {
@@ -10,9 +11,11 @@ const AppContainer = ({ children }) => {
 
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>{children}</AuthProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 };

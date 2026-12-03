@@ -34,8 +34,8 @@
   gap: 0.25rem;
   padding: 0.125rem 0.5rem;
   border-radius: var(--radius-pill);
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--special-bg);
+  color: var(--special-text);
   font-size: 0.6875rem;
   font-weight: 600;
 }
@@ -45,8 +45,8 @@
   align-items: center;
   padding: 0.125rem 0.5rem;
   border-radius: var(--radius-pill);
-  background-color: #e7e5e4;
-  color: #44403c;
+  background-color: var(--status-muted-bg);
+  color: var(--status-muted-text);
   font-size: 0.6875rem;
   font-weight: 600;
 }

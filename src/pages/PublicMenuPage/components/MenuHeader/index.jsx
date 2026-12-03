@@ -1,5 +1,6 @@
 import { Utensils } from "lucide-react";
 
+import ThemeToggle from "@/components/ThemeToggle";
 import "./styles.css";
 
 const MenuHeader = ({ name, description, availableCount, totalCount }) => {
@@ -10,6 +11,7 @@ const MenuHeader = ({ name, description, availableCount, totalCount }) => {
           <Utensils size={12} aria-hidden="true" className="menu-header__icon" />
           Live Kitchen Menu
         </span>
+        <ThemeToggle />
       </div>
 
       <h1 className="menu-header__title">{name}</h1>

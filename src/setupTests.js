@@ -13,6 +13,8 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   tokenStorage.clearTokens();
+  window.localStorage.removeItem("smartmenu_theme");
+  delete document.documentElement.dataset.theme;
 });
 
 afterAll(() => {

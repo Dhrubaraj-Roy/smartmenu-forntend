@@ -102,6 +102,8 @@ const AvailabilityFilters = ({
           })}
         </div>
 
+        <span className="availability-filters__divider" aria-hidden="true" />
+
         <div className="availability-filters__chips" role="group" aria-label="Dietary filter">
           {DIETARY_OPTIONS.map((option) => {
             const isSelected = dietaryFilter === option.value;

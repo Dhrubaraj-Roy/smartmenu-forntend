@@ -55,30 +55,36 @@ const MenuFilters = ({
       </div>
 
       <div className="menu-filters__chips" role="group" aria-label="Dietary and special filters">
-        {DIETARY_OPTIONS.map((option) => {
-          const isSelected = dietaryType === option.value;
-          return (
-            <button
-              key={option.value || "all"}
-              type="button"
-              className={`filter-chip ${isSelected ? "filter-chip--active" : ""}`.trim()}
-              aria-pressed={isSelected}
-              onClick={() => onDietaryChange(option.value)}
-            >
-              {option.label}
-            </button>
-          );
-        })}
+        <div className="menu-filters__chip-group" role="group" aria-label="Dietary filter">
+          {DIETARY_OPTIONS.map((option) => {
+            const isSelected = dietaryType === option.value;
+            return (
+              <button
+                key={option.value || "all"}
+                type="button"
+                className={`filter-chip ${isSelected ? "filter-chip--active" : ""}`.trim()}
+                aria-pressed={isSelected}
+                onClick={() => onDietaryChange(option.value)}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
 
-        <button
-          type="button"
-          className={`filter-chip filter-chip--special ${isSpecialOnly ? "filter-chip--active" : ""}`.trim()}
-          aria-pressed={isSpecialOnly}
-          onClick={onSpecialToggle}
-        >
-          <Sparkles size={13} aria-hidden="true" />
-          <span>Chef&apos;s Specials</span>
-        </button>
+        <span className="menu-filters__divider" aria-hidden="true" />
+
+        <div className="menu-filters__chip-group" role="group" aria-label="Menu highlights">
+          <button
+            type="button"
+            className={`filter-chip filter-chip--special ${isSpecialOnly ? "filter-chip--active" : ""}`.trim()}
+            aria-pressed={isSpecialOnly}
+            onClick={onSpecialToggle}
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span>Chef&apos;s Specials</span>
+          </button>
+        </div>
 
         {isFetching && (
           <span className="menu-filters__syncing" aria-live="polite">
