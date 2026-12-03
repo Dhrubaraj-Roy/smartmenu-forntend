@@ -17,7 +17,7 @@ Smart Menu solves this with two focused web experiences in one frontend app:
 - **Routing:** React Router (`react-router-dom`)
 - **Server State & Caching:** TanStack Query (`@tanstack/react-query`)
 - **Forms & Validation:** React Hook Form + Zod
-- **Styling & Icons:** Dedicated CSS (`src/index.css` design tokens + `src/styles/components.css`) & Lucide icons
+- **Styling & Icons:** Dedicated CSS (`src/themes/` global tokens + colocated `styles.css` per component/layout/page) & Lucide icons
 - **Testing & Quality:** ESLint, Prettier, Vitest, React Testing Library, MSW
 
 ## Application Routes (Planned)
@@ -66,7 +66,7 @@ Local Django CORS configuration already allows `http://localhost:5173` and `http
 ## Project Roadmap
 
 - [x] **Milestone 1:** Repository setup, Vite + React (JSX) tooling, linting, folder architecture & CI
-- [ ] **Milestone 2:** API client, JWT auth session (`login`, silent `refresh`, protected staff routes)
+- [x] **Milestone 2:** API client, JWT auth session (`login`, silent `refresh`, protected staff routes)
 - [ ] **Milestone 3:** Customer QR Public Menu (`/menu/:slug`) with two-section layout, filters & error states
 - [ ] **Milestone 4:** Staff Portal — Daily Availability Board (restaurant switcher, optimistic toggles, bulk actions)
 - [ ] **Milestone 5:** Staff Portal — Category/Dish CRUD, staff profile settings & printable table QR codes

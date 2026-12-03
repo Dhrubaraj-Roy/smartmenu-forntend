@@ -1,0 +1,30 @@
+.staff-profile-card {
+  max-width: 60rem;
+}
+
+.staff-profile-card__title {
+  margin-top: 0.875rem;
+}
+
+.staff-profile-grid {
+  margin: 1.25rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.staff-profile-grid dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.staff-profile-grid dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}

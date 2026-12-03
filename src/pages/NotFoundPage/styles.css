@@ -1,0 +1,9 @@
+.not-found-page__title {
+  margin-top: 0.875rem;
+}
+
+.not-found-page__actions {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
