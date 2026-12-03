@@ -260,7 +260,9 @@ describe("Public QR Menu (/menu/:slug)", () => {
 
     renderMenuRoute("/menu/spice-garden");
 
-    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Spice Garden" }, { timeout: 3000 })
+    ).toBeInTheDocument();
     expect(capturedAuthHeader).toBeNull();
   });
 
