@@ -16,7 +16,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     tokenStorage.clearTokens();
     setUser(null);
-    queryClient.clear();
+    queryClient.removeQueries({ queryKey: ["staff"] });
   }, [queryClient]);
 
   useEffect(() => {
