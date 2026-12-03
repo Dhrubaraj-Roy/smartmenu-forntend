@@ -28,7 +28,8 @@ const HomePage = () => {
       </div>
 
       <div className="home-page__env">
-        <span className="home-page__env-label">API Base URL:</span> <code>{apiURL}</code>
+        <span className="home-page__env-label">API Base URL:</span>{" "}
+        <code>{apiURL || "Same-origin Vite /api proxy"}</code>
       </div>
     </BrandedCardLayout>
   );

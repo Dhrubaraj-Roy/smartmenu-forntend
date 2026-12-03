@@ -26,6 +26,9 @@ const StaffLayout = ({ children }) => {
 
   return (
     <div className="staff-shell">
+      <a href="#staff-main-content" className="sm-skip-link no-print">
+        Skip to main content
+      </a>
       <header className="staff-topbar no-print">
         <div className="staff-topbar__inner">
           <div className="staff-brand">
@@ -60,7 +63,9 @@ const StaffLayout = ({ children }) => {
         </div>
       </header>
 
-      <main className="staff-main">{children || <Outlet />}</main>
+      <main id="staff-main-content" className="staff-main">
+        {children || <Outlet />}
+      </main>
     </div>
   );
 };

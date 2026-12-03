@@ -206,6 +206,18 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     fireEvent.click(within(qrSection).getByRole("button", { name: /Print QR Card/i }));
     expect(printSpy).toHaveBeenCalledTimes(1);
 
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    fireEvent.click(within(qrSection).getByRole("button", { name: /Copy link/i }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringMatching(/\/menu\/spice-garden$/));
+      expect(within(qrSection).getByText("Copied!")).toBeInTheDocument();
+    });
+
     printSpy.mockRestore();
   });
 });

@@ -119,4 +119,33 @@ describe("Public QR Menu (/menu/:slug)", () => {
     expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
     expect(capturedAuthHeader).toBeNull();
   });
+
+  it("displays a retryable error state when loading fails and recovers on Try again", async () => {
+    let attempt = 0;
+    server.use(
+      http.get("http://127.0.0.1:8000/api/menu/spice-garden/", () => {
+        attempt += 1;
+        if (attempt <= 2) {
+          return HttpResponse.json({ detail: "Temporary gateway error." }, { status: 503 });
+        }
+        return HttpResponse.json({
+          name: "Spice Garden",
+          slug: "spice-garden",
+          description: "Fresh plates daily.",
+          currency: "INR",
+          available_today: [],
+          all_dishes: [],
+        });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden");
+
+    expect(
+      await screen.findByRole("heading", { name: "Could not load menu" }, { timeout: 3000 })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+  });
 });

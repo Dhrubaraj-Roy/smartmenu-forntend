@@ -239,4 +239,31 @@ describe("Staff Daily Availability Board (/staff)", () => {
       await screen.findByRole("heading", { name: "No restaurants assigned yet" })
     ).toBeInTheDocument();
   });
+
+  it("rolls back bulk availability updates when the server fails and supports Select all", async () => {
+    server.use(
+      http.post("http://127.0.0.1:8000/api/staff/items/bulk-availability/", () => {
+        return HttpResponse.json({ detail: "Bulk update error." }, { status: 500 });
+      })
+    );
+
+    renderStaffAvailability();
+
+    expect(await screen.findByText("Paneer Tikka")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Select all \(3\)/i }));
+
+    const bulkBar = screen.getByRole("region", { name: "Bulk availability actions" });
+    expect(within(bulkBar).getByText("3")).toBeInTheDocument();
+
+    fireEvent.click(within(bulkBar).getByRole("button", { name: "Mark unavailable" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /Bulk availability update failed\. Changes were reverted\./i
+      );
+      expect(
+        screen.getByRole("switch", { name: "Toggle availability for Paneer Tikka" })
+      ).toHaveAttribute("aria-checked", "true");
+    });
+  });
 });
