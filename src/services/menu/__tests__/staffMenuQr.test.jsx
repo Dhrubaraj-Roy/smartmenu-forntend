@@ -122,7 +122,7 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     });
   });
 
-  it("supports creating, editing, and deleting a dish", async () => {
+  it("supports creating, editing, and deleting a dish from category boxes modal and list view", async () => {
     let statefulItems = mockStaffItems.map((item) => ({ ...item }));
     let nextItemId = 500;
 
@@ -156,37 +156,47 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     renderStaffMenu();
 
     const dishesSection = await screen.findByRole("region", { name: "Dishes" });
-    expect(await within(dishesSection).findByText("Paneer Tikka")).toBeInTheDocument();
+    const startersBox = await within(dishesSection).findByRole("button", {
+      name: /Open Starters/i,
+    });
+    fireEvent.click(startersBox);
 
-    fireEvent.click(within(dishesSection).getByRole("button", { name: /Add dish/i }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Paneer Tikka")).toBeInTheDocument();
 
-    fireEvent.change(within(dishesSection).getByLabelText("Dish name"), {
+    fireEvent.click(within(dialog).getByRole("button", { name: /Add dish here/i }));
+
+    fireEvent.change(within(dialog).getByLabelText("Dish name"), {
       target: { value: "Masala Dosa" },
     });
-    fireEvent.change(within(dishesSection).getByLabelText(/Price/i), {
+    fireEvent.change(within(dialog).getByLabelText(/Price/i), {
       target: { value: "180" },
     });
-    fireEvent.change(within(dishesSection).getByLabelText("Dietary type"), {
+    fireEvent.change(within(dialog).getByLabelText("Dietary type"), {
       target: { value: "VEGAN" },
     });
-    fireEvent.click(within(dishesSection).getByRole("button", { name: "Create dish" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create dish" }));
 
-    expect(await within(dishesSection).findByText("Masala Dosa")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Masala Dosa")).toBeInTheDocument();
 
-    fireEvent.click(within(dishesSection).getByRole("button", { name: "Edit Masala Dosa" }));
-    fireEvent.change(within(dishesSection).getByLabelText("Dish name"), {
+    fireEvent.click(within(dialog).getByRole("button", { name: "Edit Masala Dosa" }));
+    fireEvent.change(within(dialog).getByLabelText("Dish name"), {
       target: { value: "Ghee Roast Dosa" },
     });
-    fireEvent.click(within(dishesSection).getByRole("button", { name: "Save changes" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
-    expect(await within(dishesSection).findByText("Ghee Roast Dosa")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Ghee Roast Dosa")).toBeInTheDocument();
 
-    fireEvent.click(within(dishesSection).getByRole("button", { name: "Delete Ghee Roast Dosa" }));
-    fireEvent.click(within(dishesSection).getByRole("button", { name: "Confirm delete" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete Ghee Roast Dosa" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm delete" }));
 
     await waitFor(() => {
-      expect(within(dishesSection).queryByText("Ghee Roast Dosa")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("Ghee Roast Dosa")).not.toBeInTheDocument();
     });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close category menu" }));
+    fireEvent.click(within(dishesSection).getByRole("tab", { name: /List/i }));
+    expect(await within(dishesSection).findByText("Paneer Tikka")).toBeInTheDocument();
   });
 
   it("renders a printable QR card with live menu URL, optional table label, and print trigger", async () => {

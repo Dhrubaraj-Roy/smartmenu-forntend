@@ -1,11 +1,105 @@
-import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { LayoutGrid, List, Pencil, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import Button from "@/components/Button";
+import CategoryGrid from "@/components/CategoryGrid";
+import CategoryModalShell from "@/components/CategoryModalShell";
 import DietaryBadge from "@/components/DietaryBadge";
 import { formatPrice } from "@/helpers/formatCurrency";
 import DishForm from "../DishForm";
 import "./styles.css";
+
+const DishManageCard = ({
+  item,
+  categoryName,
+  categories,
+  currency,
+  isEditing,
+  isConfirmingDelete,
+  isUpdating,
+  isDeleting,
+  onStartEdit,
+  onCancelEdit,
+  onUpdateItem,
+  onStartDelete,
+  onCancelDelete,
+  onConfirmDelete,
+}) => {
+  return (
+    <li className="dish-manage-card">
+      {isEditing ? (
+        <DishForm
+          key={item.id}
+          categories={categories}
+          currency={currency}
+          initialItem={item}
+          isSubmitting={isUpdating}
+          onSubmit={async (payload) => {
+            await onUpdateItem(item.id, payload);
+            onCancelEdit();
+          }}
+          onCancel={onCancelEdit}
+        />
+      ) : (
+        <div className="dish-manage-card__row">
+          <div className="dish-manage-card__info">
+            <div className="dish-manage-card__title-line">
+              <h3 className="dish-manage-card__name">{item.name}</h3>
+              <span className="dish-manage-card__price">{formatPrice(item.price, currency)}</span>
+            </div>
+
+            <div className="dish-manage-card__badges">
+              <span className="sm-badge">{categoryName}</span>
+              <DietaryBadge type={item.dietary_type} />
+              {item.is_special && (
+                <span className="dish-manage-card__special">
+                  <Sparkles size={12} aria-hidden="true" />
+                  <span>Chef&apos;s Special</span>
+                </span>
+              )}
+              <span
+                className={`sm-badge ${item.is_available_today ? "sm-badge--success" : ""}`.trim()}
+              >
+                {item.is_available_today ? "Available today" : "Unavailable today"}
+              </span>
+              {!item.is_active && <span className="sm-badge">Archived</span>}
+            </div>
+
+            {item.description && <p className="dish-manage-card__desc">{item.description}</p>}
+          </div>
+
+          <div className="dish-manage-card__actions">
+            {isConfirmingDelete ? (
+              <>
+                <Button
+                  variant="danger"
+                  disabled={isDeleting}
+                  onClick={() => onConfirmDelete(item.id)}
+                >
+                  {isDeleting ? "Deleting…" : "Confirm delete"}
+                </Button>
+                <Button variant="ghost" disabled={isDeleting} onClick={onCancelDelete}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="secondary" aria-label={`Edit ${item.name}`} onClick={onStartEdit}>
+                  <Pencil size={14} aria-hidden="true" />
+                  <span>Edit</span>
+                </Button>
+                <Button variant="ghost" aria-label={`Delete ${item.name}`} onClick={onStartDelete}>
+                  <Trash2 size={14} aria-hidden="true" />
+                  <span>Delete</span>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+};
 
 const DishesPanel = ({
   categories,
@@ -19,7 +113,12 @@ const DishesPanel = ({
   isDeleting,
 }) => {
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [viewMode, setViewMode] = useState("boxes");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isModalAddOpen, setIsModalAddOpen] = useState(false);
+  const [modalSearch, setModalSearch] = useState("");
   const [editingItemId, setEditingItemId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
@@ -29,10 +128,61 @@ const DishesPanel = ({
     [categories]
   );
 
+  const categoriesWithItems = useMemo(() => {
+    const itemsByCategory = new Map();
+    for (const item of items) {
+      if (!itemsByCategory.has(item.category)) {
+        itemsByCategory.set(item.category, []);
+      }
+      itemsByCategory.get(item.category).push(item);
+    }
+
+    return categories.map((category) => ({
+      ...category,
+      items: [...(itemsByCategory.get(category.id) || [])].sort((a, b) => {
+        if (a.display_order !== b.display_order) {
+          return a.display_order - b.display_order;
+        }
+        return a.name.localeCompare(b.name);
+      }),
+    }));
+  }, [categories, items]);
+
+  const selectedModalCategory = useMemo(
+    () => categoriesWithItems.find((cat) => cat.id === selectedCategoryId) || null,
+    [categoriesWithItems, selectedCategoryId]
+  );
+
+  const modalVisibleItems = useMemo(() => {
+    if (!selectedModalCategory?.items) {
+      return [];
+    }
+    const query = modalSearch.trim().toLowerCase();
+    if (!query) {
+      return selectedModalCategory.items;
+    }
+    return selectedModalCategory.items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        (item.description && item.description.toLowerCase().includes(query))
+    );
+  }, [modalSearch, selectedModalCategory]);
+
   const visibleItems = useMemo(() => {
-    const filtered = categoryFilter
-      ? items.filter((item) => String(item.category) === categoryFilter)
-      : items;
+    const query = searchInput.trim().toLowerCase();
+    const filtered = items.filter((item) => {
+      if (categoryFilter && String(item.category) !== categoryFilter) {
+        return false;
+      }
+      if (
+        query &&
+        !item.name.toLowerCase().includes(query) &&
+        !(item.description && item.description.toLowerCase().includes(query))
+      ) {
+        return false;
+      }
+      return true;
+    });
 
     return [...filtered].sort((a, b) => {
       if (a.display_order !== b.display_order) {
@@ -40,7 +190,7 @@ const DishesPanel = ({
       }
       return a.name.localeCompare(b.name);
     });
-  }, [categoryFilter, items]);
+  }, [categoryFilter, items, searchInput]);
 
   const handleConfirmDelete = async (itemId) => {
     setDeleteError("");
@@ -52,6 +202,60 @@ const DishesPanel = ({
     }
   };
 
+  const openCategoryModal = (category) => {
+    setSelectedCategoryId(category.id);
+    setModalSearch("");
+    setIsModalAddOpen(false);
+    setEditingItemId(null);
+    setConfirmDeleteId(null);
+    setDeleteError("");
+  };
+
+  const closeCategoryModal = () => {
+    setSelectedCategoryId(null);
+    setModalSearch("");
+    setIsModalAddOpen(false);
+    setEditingItemId(null);
+    setConfirmDeleteId(null);
+  };
+
+  const hasListFilters = Boolean(categoryFilter || searchInput.trim());
+  const showCategoryBoxes =
+    categories.length > 0 &&
+    items.length > 0 &&
+    !hasListFilters &&
+    !isAddOpen &&
+    viewMode === "boxes";
+
+  const renderDishCard = (item) => (
+    <DishManageCard
+      key={item.id}
+      item={item}
+      categoryName={categoryNameById.get(item.category) || "Category"}
+      categories={categories}
+      currency={currency}
+      isEditing={editingItemId === item.id}
+      isConfirmingDelete={confirmDeleteId === item.id}
+      isUpdating={isUpdating}
+      isDeleting={isDeleting}
+      onStartEdit={() => {
+        setIsAddOpen(false);
+        setIsModalAddOpen(false);
+        setConfirmDeleteId(null);
+        setDeleteError("");
+        setEditingItemId(item.id);
+      }}
+      onCancelEdit={() => setEditingItemId(null)}
+      onUpdateItem={onUpdateItem}
+      onStartDelete={() => {
+        setEditingItemId(null);
+        setConfirmDeleteId(item.id);
+      }}
+      onCancelDelete={() => setConfirmDeleteId(null)}
+      onConfirmDelete={handleConfirmDelete}
+    />
+  );
+
   return (
     <section className="sm-card dishes-panel no-print" aria-labelledby="dishes-heading">
       <div className="dishes-panel__head">
@@ -60,11 +264,33 @@ const DishesPanel = ({
             Dishes
           </h2>
           <p className="sm-card-subtitle">
-            Create, edit, price, and organize every dish on this restaurant&apos;s menu.
+            Browse by category box or search to add, edit, price, and organize dishes.
           </p>
         </div>
 
         <div className="dishes-panel__toolbar">
+          <div className="dishes-panel__search-box">
+            <Search size={15} className="dishes-panel__search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              className="dishes-panel__search-input"
+              placeholder="Search dishes…"
+              aria-label="Search dishes"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+            {searchInput && (
+              <button
+                type="button"
+                className="dishes-panel__search-clear"
+                onClick={() => setSearchInput("")}
+                aria-label="Clear dish search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
           <select
             className="dishes-panel__select"
             aria-label="Filter dishes by category"
@@ -78,6 +304,31 @@ const DishesPanel = ({
               </option>
             ))}
           </select>
+
+          {categories.length > 0 && items.length > 0 && !hasListFilters && (
+            <div className="dishes-panel__view-tabs" role="tablist" aria-label="Dishes view mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "boxes"}
+                className={`dishes-panel__view-tab ${viewMode === "boxes" ? "dishes-panel__view-tab--active" : ""}`.trim()}
+                onClick={() => setViewMode("boxes")}
+              >
+                <LayoutGrid size={14} aria-hidden="true" />
+                <span>Boxes</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "list"}
+                className={`dishes-panel__view-tab ${viewMode === "list" ? "dishes-panel__view-tab--active" : ""}`.trim()}
+                onClick={() => setViewMode("list")}
+              >
+                <List size={14} aria-hidden="true" />
+                <span>List</span>
+              </button>
+            </div>
+          )}
 
           <Button
             disabled={categories.length === 0}
@@ -119,119 +370,114 @@ const DishesPanel = ({
 
       {categories.length > 0 && visibleItems.length === 0 ? (
         <p className="dishes-panel__empty">
-          {categoryFilter
-            ? "No dishes in this category yet."
+          {hasListFilters
+            ? "No dishes match your search or category filter."
             : "No dishes added yet. Click Add dish to create your first item."}
         </p>
+      ) : showCategoryBoxes ? (
+        <CategoryGrid
+          categories={categoriesWithItems}
+          currency={currency}
+          alwaysShowAvailabilityBadge
+          ctaLabel="Manage"
+          onSelectCategory={openCategoryModal}
+        />
       ) : (
-        <ul className="dishes-list">
-          {visibleItems.map((item) => {
-            const isEditing = editingItemId === item.id;
-            const isConfirmingDelete = confirmDeleteId === item.id;
+        <ul className="dishes-list">{visibleItems.map(renderDishCard)}</ul>
+      )}
 
-            return (
-              <li key={item.id} className="dish-manage-card">
-                {isEditing ? (
+      <CategoryModalShell
+        key={selectedModalCategory?.id ?? "closed"}
+        category={selectedModalCategory}
+        categories={categoriesWithItems}
+        badgeLabel={
+          selectedModalCategory
+            ? `${selectedModalCategory.items.length} ${
+                selectedModalCategory.items.length === 1 ? "dish" : "dishes"
+              }`
+            : ""
+        }
+        onSelectCategory={openCategoryModal}
+        onClose={closeCategoryModal}
+        toolbar={
+          selectedModalCategory ? (
+            <div className="dishes-modal-toolbar">
+              <div className="dishes-modal-toolbar__top">
+                {selectedModalCategory.items.length >= 7 ? (
+                  <div className="dishes-panel__search-box dishes-modal-toolbar__search">
+                    <Search size={15} className="dishes-panel__search-icon" aria-hidden="true" />
+                    <input
+                      type="search"
+                      className="dishes-panel__search-input"
+                      placeholder={`Filter inside ${selectedModalCategory.name}…`}
+                      aria-label={`Filter dishes inside ${selectedModalCategory.name}`}
+                      value={modalSearch}
+                      onChange={(event) => setModalSearch(event.target.value)}
+                    />
+                    {modalSearch && (
+                      <button
+                        type="button"
+                        className="dishes-panel__search-clear"
+                        onClick={() => setModalSearch("")}
+                        aria-label="Clear category search"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <span className="dishes-modal-toolbar__hint">
+                    Edit, price, or remove dishes in {selectedModalCategory.name}
+                  </span>
+                )}
+
+                <Button
+                  onClick={() => {
+                    setEditingItemId(null);
+                    setIsModalAddOpen((prev) => !prev);
+                  }}
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  <span>{isModalAddOpen ? "Close form" : "Add dish here"}</span>
+                </Button>
+              </div>
+
+              {isModalAddOpen && (
+                <div className="dishes-modal-toolbar__form">
                   <DishForm
-                    key={item.id}
+                    key={`modal-new-${selectedModalCategory.id}`}
                     categories={categories}
                     currency={currency}
-                    initialItem={item}
-                    isSubmitting={isUpdating}
+                    defaultCategoryId={String(selectedModalCategory.id)}
+                    isSubmitting={isCreating}
                     onSubmit={async (payload) => {
-                      await onUpdateItem(item.id, payload);
-                      setEditingItemId(null);
+                      await onCreateItem(payload);
+                      setIsModalAddOpen(false);
                     }}
-                    onCancel={() => setEditingItemId(null)}
+                    onCancel={() => setIsModalAddOpen(false)}
                   />
-                ) : (
-                  <div className="dish-manage-card__row">
-                    <div className="dish-manage-card__info">
-                      <div className="dish-manage-card__title-line">
-                        <h3 className="dish-manage-card__name">{item.name}</h3>
-                        <span className="dish-manage-card__price">
-                          {formatPrice(item.price, currency)}
-                        </span>
-                      </div>
+                </div>
+              )}
 
-                      <div className="dish-manage-card__badges">
-                        <span className="sm-badge">
-                          {categoryNameById.get(item.category) || "Category"}
-                        </span>
-                        <DietaryBadge type={item.dietary_type} />
-                        {item.is_special && (
-                          <span className="dish-manage-card__special">
-                            <Sparkles size={12} aria-hidden="true" />
-                            <span>Chef&apos;s Special</span>
-                          </span>
-                        )}
-                        <span
-                          className={`sm-badge ${item.is_available_today ? "sm-badge--success" : ""}`.trim()}
-                        >
-                          {item.is_available_today ? "Available today" : "Unavailable today"}
-                        </span>
-                        {!item.is_active && <span className="sm-badge">Archived</span>}
-                      </div>
-
-                      {item.description && (
-                        <p className="dish-manage-card__desc">{item.description}</p>
-                      )}
-                    </div>
-
-                    <div className="dish-manage-card__actions">
-                      {isConfirmingDelete ? (
-                        <>
-                          <Button
-                            variant="danger"
-                            disabled={isDeleting}
-                            onClick={() => handleConfirmDelete(item.id)}
-                          >
-                            {isDeleting ? "Deleting…" : "Confirm delete"}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            disabled={isDeleting}
-                            onClick={() => setConfirmDeleteId(null)}
-                          >
-                            Cancel
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            variant="secondary"
-                            aria-label={`Edit ${item.name}`}
-                            onClick={() => {
-                              setIsAddOpen(false);
-                              setConfirmDeleteId(null);
-                              setDeleteError("");
-                              setEditingItemId(item.id);
-                            }}
-                          >
-                            <Pencil size={14} aria-hidden="true" />
-                            <span>Edit</span>
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            aria-label={`Delete ${item.name}`}
-                            onClick={() => {
-                              setEditingItemId(null);
-                              setConfirmDeleteId(item.id);
-                            }}
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                            <span>Delete</span>
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+              {deleteError && (
+                <div className="sm-alert-error" role="alert">
+                  {deleteError}
+                </div>
+              )}
+            </div>
+          ) : null
+        }
+      >
+        {selectedModalCategory && modalVisibleItems.length === 0 ? (
+          <p className="dishes-panel__empty">
+            {modalSearch.trim()
+              ? `No dishes match "${modalSearch.trim()}" in ${selectedModalCategory.name}.`
+              : `No dishes in ${selectedModalCategory.name} yet. Click "Add dish here" above to add one.`}
+          </p>
+        ) : (
+          <ul className="dishes-list">{modalVisibleItems.map(renderDishCard)}</ul>
+        )}
+      </CategoryModalShell>
     </section>
   );
 };

@@ -3,13 +3,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/Button";
-import { DIETARY_TYPES } from "@/constants/dietaryTypes";
+import CategoryGrid from "@/components/CategoryGrid";
+import { DIETARY_TYPES, DIETARY_LABELS } from "@/constants/dietaryTypes";
 import { useDebounce } from "@/hooks/useDebounce";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
+import CategoryModal from "@/pages/PublicMenuPage/components/CategoryModal";
 import MenuFilters from "@/pages/PublicMenuPage/components/MenuFilters";
 import MenuHeader from "@/pages/PublicMenuPage/components/MenuHeader";
-import MenuSection from "@/pages/PublicMenuPage/components/MenuSection";
 import MenuSkeleton from "@/pages/PublicMenuPage/components/MenuSkeleton";
+import SearchResultsView from "@/pages/PublicMenuPage/components/SearchResultsView";
+import SpecialsSpotlight from "@/pages/PublicMenuPage/components/SpecialsSpotlight";
 import { fetchPublicMenu } from "@/services/menu";
 import "./styles.css";
 
@@ -29,6 +32,8 @@ const PublicMenuPage = () => {
   const urlSearch = searchParams.get("search") || "";
 
   const [searchInput, setSearchInput] = useState(urlSearch);
+  const [activeView, setActiveView] = useState("available");
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const debouncedSearch = useDebounce(searchInput, 250);
 
   useEffect(() => {
@@ -87,6 +92,26 @@ const PublicMenuPage = () => {
       document.title = previousTitle;
     };
   }, [menu?.name]);
+
+  const availableCategories = useMemo(() => menu?.available_today || [], [menu]);
+  const allCategories = useMemo(() => menu?.all_dishes || [], [menu]);
+  const activeCategories = activeView === "available" ? availableCategories : allCategories;
+
+  const selectedCategory = useMemo(
+    () => activeCategories.find((category) => category.id === selectedCategoryId) || null,
+    [activeCategories, selectedCategoryId]
+  );
+
+  const activeFilterLabel = useMemo(() => {
+    const parts = [];
+    if (dietaryType) {
+      parts.push(DIETARY_LABELS[dietaryType] || dietaryType);
+    }
+    if (isSpecialOnly) {
+      parts.push("Chef's Specials");
+    }
+    return parts.join(" · ");
+  }, [dietaryType, isSpecialOnly]);
 
   const handleDietaryChange = (nextDietary) => {
     setSearchParams(
@@ -161,11 +186,10 @@ const PublicMenuPage = () => {
     );
   }
 
-  const availableCategories = menu?.available_today || [];
-  const allCategories = menu?.all_dishes || [];
   const availableCount = countSectionItems(availableCategories);
   const totalCount = countSectionItems(allCategories);
   const nothingMatchedAtAll = availableCategories.length === 0 && allCategories.length === 0;
+  const isSearchMode = Boolean(urlSearch.trim());
 
   return (
     <main className="public-menu-shell">
@@ -175,6 +199,7 @@ const PublicMenuPage = () => {
           description={menu.description}
           availableCount={availableCount}
           totalCount={totalCount}
+          categoryCount={allCategories.length}
         />
 
         <MenuFilters
@@ -206,32 +231,111 @@ const PublicMenuPage = () => {
             )}
           </section>
         ) : (
-          <>
-            <MenuSection
-              idPrefix="available-today"
-              title="Available Today"
-              subtitle="Fresh from the kitchen right now"
-              categories={availableCategories}
-              currency={menu.currency}
-              emptyNotice={
-                hasActiveFilters
-                  ? "No dishes available today match these filters. Scroll below to check the full menu."
-                  : "No dishes are marked available today right now — browse the full menu below."
-              }
-            />
+          <section className="public-menu-browser" aria-label="Menu categories">
+            <div className="public-menu-tabs" role="tablist" aria-label="Menu availability view">
+              <button
+                type="button"
+                role="tab"
+                id="tab-available"
+                aria-selected={activeView === "available"}
+                className={`public-menu-tab ${activeView === "available" ? "public-menu-tab--active" : ""}`.trim()}
+                onClick={() => {
+                  setActiveView("available");
+                  setSelectedCategoryId(null);
+                }}
+              >
+                <span>Available Today</span>
+                <span className="public-menu-tab__count">{availableCount}</span>
+              </button>
 
-            <hr className="public-menu-divider" />
+              <button
+                type="button"
+                role="tab"
+                id="tab-all"
+                aria-selected={activeView === "all"}
+                className={`public-menu-tab ${activeView === "all" ? "public-menu-tab--active" : ""}`.trim()}
+                onClick={() => {
+                  setActiveView("all");
+                  setSelectedCategoryId(null);
+                }}
+              >
+                <span>All Dishes</span>
+                <span className="public-menu-tab__count">{totalCount}</span>
+              </button>
+            </div>
 
-            <MenuSection
-              idPrefix="all-dishes"
-              title="All Dishes"
-              subtitle="Complete restaurant menu"
-              categories={allCategories}
-              currency={menu.currency}
-            />
-          </>
+            <div
+              role="tabpanel"
+              aria-labelledby={activeView === "available" ? "tab-available" : "tab-all"}
+              className="public-menu-tabpanel"
+            >
+              {activeCategories.length === 0 ? (
+                <div className="sm-card public-menu-empty" aria-live="polite">
+                  <h2 className="public-menu-empty__title">
+                    {hasActiveFilters
+                      ? "No dishes available today match these filters"
+                      : "Kitchen is currently closed for today"}
+                  </h2>
+                  <p className="sm-card-subtitle">
+                    {hasActiveFilters
+                      ? "You can switch to All Dishes to inspect matching items on the full menu."
+                      : "No dishes are marked available today right now — browse the full menu instead."}
+                  </p>
+                  <Button
+                    className="public-menu-empty__btn"
+                    variant="outline"
+                    onClick={() => setActiveView("all")}
+                  >
+                    Browse All Dishes ({totalCount})
+                  </Button>
+                </div>
+              ) : isSearchMode ? (
+                <SearchResultsView
+                  categories={activeCategories}
+                  currency={menu.currency}
+                  searchQuery={urlSearch}
+                />
+              ) : (
+                <div className="public-menu-browse-flow">
+                  {activeView === "available" && !hasActiveFilters && (
+                    <SpecialsSpotlight
+                      categories={availableCategories}
+                      currency={menu.currency}
+                      onOpenCategory={(category) => setSelectedCategoryId(category.id)}
+                    />
+                  )}
+
+                  <div className="public-menu-categories-heading">
+                    <div>
+                      <h2 className="public-menu-categories-heading__title">Browse by Category</h2>
+                      <p className="public-menu-categories-heading__subtitle">
+                        Tap any category box to explore dishes and prices
+                      </p>
+                    </div>
+                  </div>
+
+                  <CategoryGrid
+                    categories={activeCategories}
+                    currency={menu.currency}
+                    showAvailabilitySummary={activeView === "all"}
+                    onSelectCategory={(category) => setSelectedCategoryId(category.id)}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
         )}
       </div>
+
+      <CategoryModal
+        key={selectedCategory?.id ?? "closed"}
+        category={selectedCategory}
+        categories={activeCategories}
+        currency={menu.currency}
+        activeFilterLabel={activeFilterLabel}
+        onSelectCategory={(category) => setSelectedCategoryId(category.id)}
+        onClose={() => setSelectedCategoryId(null)}
+      />
     </main>
   );
 };

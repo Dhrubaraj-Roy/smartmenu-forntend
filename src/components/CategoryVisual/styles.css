@@ -1,0 +1,50 @@
+.category-visual {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+}
+
+.category-visual__img,
+.category-visual__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.category-visual__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(12 10 9 / 0.08) 0%,
+    rgb(12 10 9 / 0.14) 55%,
+    rgb(12 10 9 / 0.56) 100%
+  );
+  pointer-events: none;
+}
+
+.category-visual__icon-badge {
+  position: absolute;
+  top: 0.625rem;
+  left: 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background-color: rgb(255 255 255 / 0.92);
+  color: var(--cat-accent, #1c1917);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+  backdrop-filter: blur(6px);
+}
+
+[data-theme="dark"] .category-visual__icon-badge {
+  background-color: rgb(28 25 23 / 0.88);
+  color: #fafaf9;
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
