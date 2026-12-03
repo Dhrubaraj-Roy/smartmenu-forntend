@@ -1,0 +1,93 @@
+import { Search, Sparkles, X } from "lucide-react";
+
+import { DIETARY_LABELS, DIETARY_TYPES } from "@/constants/dietaryTypes";
+import "./styles.css";
+
+const DIETARY_OPTIONS = [
+  { value: "", label: "All" },
+  { value: DIETARY_TYPES.VEG, label: DIETARY_LABELS[DIETARY_TYPES.VEG] },
+  { value: DIETARY_TYPES.NON_VEG, label: DIETARY_LABELS[DIETARY_TYPES.NON_VEG] },
+  { value: DIETARY_TYPES.VEGAN, label: DIETARY_LABELS[DIETARY_TYPES.VEGAN] },
+  { value: DIETARY_TYPES.EGG, label: DIETARY_LABELS[DIETARY_TYPES.EGG] },
+];
+
+const MenuFilters = ({
+  searchValue,
+  onSearchChange,
+  dietaryType,
+  onDietaryChange,
+  isSpecialOnly,
+  onSpecialToggle,
+  hasActiveFilters,
+  onClearFilters,
+  isFetching,
+}) => {
+  return (
+    <section className="menu-filters" aria-label="Filter menu dishes">
+      <div className="menu-filters__search-row">
+        <div className="menu-filters__search-box">
+          <Search size={16} className="menu-filters__search-icon" aria-hidden="true" />
+          <input
+            type="search"
+            className="menu-filters__search-input"
+            placeholder="Search dishes or ingredients…"
+            aria-label="Search dishes"
+            value={searchValue}
+            onChange={(event) => onSearchChange(event.target.value)}
+          />
+          {searchValue && (
+            <button
+              type="button"
+              className="menu-filters__clear-input"
+              onClick={() => onSearchChange("")}
+              aria-label="Clear search"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        {hasActiveFilters && (
+          <button type="button" className="menu-filters__reset-btn" onClick={onClearFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      <div className="menu-filters__chips" role="group" aria-label="Dietary and special filters">
+        {DIETARY_OPTIONS.map((option) => {
+          const isSelected = dietaryType === option.value;
+          return (
+            <button
+              key={option.value || "all"}
+              type="button"
+              className={`filter-chip ${isSelected ? "filter-chip--active" : ""}`.trim()}
+              aria-pressed={isSelected}
+              onClick={() => onDietaryChange(option.value)}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          className={`filter-chip filter-chip--special ${isSpecialOnly ? "filter-chip--active" : ""}`.trim()}
+          aria-pressed={isSpecialOnly}
+          onClick={onSpecialToggle}
+        >
+          <Sparkles size={13} aria-hidden="true" />
+          <span>Chef&apos;s Specials</span>
+        </button>
+
+        {isFetching && (
+          <span className="menu-filters__syncing" aria-live="polite">
+            Updating…
+          </span>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default MenuFilters;

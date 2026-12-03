@@ -1,7 +1,44 @@
-.public-menu-page__title {
+.public-menu-shell {
+  min-height: 100vh;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3.5rem;
+}
+
+.public-menu-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.public-menu-divider {
+  margin: 0.5rem 0;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.public-menu-empty {
+  text-align: center;
+  padding: 2rem 1.5rem;
+}
+
+.public-menu-empty__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.public-menu-empty__btn {
+  margin-top: 1rem;
+}
+
+.public-menu-state__title {
   margin-top: 0.875rem;
 }
 
-.public-menu-page__footer {
+.public-menu-state__actions {
   margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
 }
