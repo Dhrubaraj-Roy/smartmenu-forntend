@@ -8,8 +8,8 @@ Traditional printed or PDF restaurant menus stay static all year even when the k
 
 Smart Menu solves this with two focused web experiences in one frontend app:
 
-- **Customer QR Menu (`/menu/:slug`):** Unauthenticated, mobile-first view opened directly from a table QR code. Customers immediately see **Available Today** at the top and can scroll down to browse **All Dishes** (including items temporarily marked unavailable today), with instant dietary, special, and search filters.
-- **Staff Portal (`/staff/...`):** Authenticated dashboard for restaurant staff (assigned by the developer/superuser in Django Admin) to toggle daily availability in one tap, bulk-update sold-out dishes, manage categories and dishes, update their profile/password, and print table QR codes.
+- **Customer QR Menu (`/menu/:slug`):** Unauthenticated, mobile-first view opened directly from a table QR code. Customers browse categorized food-photo boxes with **Available Today** and **All Dishes** tabs, open category popups to inspect dishes, and filter instantly by dietary preference, specials, or search.
+- **Staff Portal (`/staff/...`):** Authenticated dashboard for restaurant staff (assigned by the developer/superuser in Django Admin) to toggle daily availability via category boxes or list view, bulk-update sold-out dishes, manage categories and dishes, update their profile/password, and print table QR codes.
 
 ## Tech Stack
 
@@ -75,3 +75,4 @@ npm run build
 - [x] **Milestone 4:** Staff Portal — Daily Availability Board (restaurant switcher, optimistic toggles, bulk actions)
 - [x] **Milestone 5:** Staff Portal — Category/Dish CRUD, staff profile settings & printable table QR codes
 - [x] **Milestone 6:** Automated tests (Vitest + RTL + MSW), accessibility polish & production deployment
+- [x] **Milestone 7:** Visual category boxes, HD food photography, category modal drilldown & Cloudflare Workers deploy
