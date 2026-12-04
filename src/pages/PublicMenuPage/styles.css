@@ -1,4 +1,5 @@
 .public-menu-shell {
+  position: relative;
   min-height: 100vh;
   max-width: 56rem;
   margin: 0 auto;
@@ -6,6 +7,8 @@
 }
 
 .public-menu-stack {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0.875rem;

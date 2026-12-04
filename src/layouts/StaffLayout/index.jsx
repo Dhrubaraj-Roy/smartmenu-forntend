@@ -1,9 +1,10 @@
-import { ClipboardCheck, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ClipboardCheck, ExternalLink, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
 import MadeByBadge from "@/components/MadeByBadge";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
+import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import ThemeToggle from "@/components/ThemeToggle";
 import { shouldShowAttribution } from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
@@ -37,6 +38,7 @@ const StaffLayout = ({ children }) => {
 
   return (
     <div className="staff-shell">
+      <SnowfallBackdrop variant="night" />
       <a href="#staff-main-content" className="sm-skip-link no-print">
         Skip to main content
       </a>
@@ -73,6 +75,18 @@ const StaffLayout = ({ children }) => {
           </nav>
 
           <div className="staff-account">
+            {activeRestaurant?.slug && (
+              <Link
+                to={`/menu/${encodeURIComponent(activeRestaurant.slug)}`}
+                className="staff-topbar__live-link"
+                target="_blank"
+                rel="noreferrer"
+                title={`Open live customer menu for ${activeRestaurant.name}`}
+              >
+                <span>Live Menu</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </Link>
+            )}
             <span className="staff-account__name">{displayName}</span>
             <ThemeToggle compact />
             <Button variant="ghost" onClick={handleLogout}>

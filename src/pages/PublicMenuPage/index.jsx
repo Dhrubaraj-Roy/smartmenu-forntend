@@ -5,6 +5,7 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router-dom"
 import Button from "@/components/Button";
 import CategoryGrid from "@/components/CategoryGrid";
 import MadeByBadge from "@/components/MadeByBadge";
+import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import { DIETARY_TYPES, DIETARY_LABELS } from "@/constants/dietaryTypes";
 import { shouldShowAttribution } from "@/helpers/restaurant";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -222,6 +223,7 @@ const PublicMenuPage = () => {
 
   return (
     <main className="public-menu-shell">
+      <SnowfallBackdrop variant="adaptive" />
       <div className="public-menu-stack">
         <div ref={headerSentinelRef}>
           <MenuHeader
