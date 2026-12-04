@@ -10,6 +10,7 @@ import {
   filterStaffItems,
   mockStaffCategories,
   mockStaffItems,
+  mockStaffRestaurants,
   server,
 } from "@/services/test/mswServer";
 
@@ -229,5 +230,58 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     });
 
     printSpy.mockRestore();
+  });
+
+  it("enforces the 5-category limit on free restaurants and allows unlimited categories when paid", async () => {
+    const fiveCategories = [1, 2, 3, 4, 5].map((index) => ({
+      id: index,
+      restaurant: 1,
+      name: `Category ${index}`,
+      display_order: index - 1,
+      is_active: true,
+    }));
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([mockStaffRestaurants[0]]);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
+        return HttpResponse.json(fiveCategories);
+      })
+    );
+
+    const { unmount } = renderStaffMenu();
+
+    const categoriesSection = await screen.findByRole("region", { name: "Categories" });
+    expect(await within(categoriesSection).findByText("5 / 5 used")).toBeInTheDocument();
+    expect(
+      within(categoriesSection).getByText(/Free plan limit reached \(5 of 5 categories\)\./i)
+    ).toBeInTheDocument();
+    expect(
+      within(categoriesSection).getByRole("link", { name: /Upgrade for unlimited categories/i })
+    ).toHaveAttribute("href", "/subscription");
+    expect(within(categoriesSection).getByRole("button", { name: /Add category/i })).toBeDisabled();
+
+    unmount();
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([{ ...mockStaffRestaurants[0], is_paid: true }]);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
+        return HttpResponse.json(fiveCategories);
+      })
+    );
+
+    renderStaffMenu();
+
+    const paidCategoriesSection = await screen.findByRole("region", { name: "Categories" });
+    expect(await within(paidCategoriesSection).findByText("5 total")).toBeInTheDocument();
+    expect(
+      within(paidCategoriesSection).queryByText(/Free plan limit reached/i)
+    ).not.toBeInTheDocument();
+    expect(
+      within(paidCategoriesSection).getByRole("button", { name: /Add category/i })
+    ).toBeEnabled();
   });
 });

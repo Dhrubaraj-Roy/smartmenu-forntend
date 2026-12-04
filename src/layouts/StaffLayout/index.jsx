@@ -1,9 +1,11 @@
 import { ClipboardCheck, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
+import MadeByBadge from "@/components/MadeByBadge";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
 import ThemeToggle from "@/components/ThemeToggle";
+import { shouldShowAttribution } from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
@@ -16,6 +18,7 @@ const NAV_ITEMS = [
 
 const StaffLayout = ({ children }) => {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const { activeRestaurant, searchParams } = useActiveStaffRestaurant();
 
@@ -24,6 +27,8 @@ const StaffLayout = ({ children }) => {
 
   const displayName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.username || "Staff";
+
+  const showAttribution = shouldShowAttribution(activeRestaurant);
 
   const handleLogout = () => {
     logout();
@@ -81,6 +86,12 @@ const StaffLayout = ({ children }) => {
       <main id="staff-main-content" className="staff-main">
         {children || <Outlet />}
       </main>
+
+      <MadeByBadge
+        visible={showAttribution}
+        redirectTo="/subscription"
+        linkState={{ from: `${location.pathname}${location.search}` }}
+      />
     </div>
   );
 };

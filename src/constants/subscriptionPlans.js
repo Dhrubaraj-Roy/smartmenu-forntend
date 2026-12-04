@@ -1,4 +1,5 @@
 import { formatCompactPrice } from "@/helpers/formatCurrency";
+import { FREE_CATEGORY_LIMIT } from "@/helpers/restaurant";
 
 export const SUBSCRIPTION_CONTACT = {
   email: "dhrubarajroy123@gmail.com",
@@ -7,6 +8,7 @@ export const SUBSCRIPTION_CONTACT = {
   whatsappNumber: "917384862824",
 };
 
+export const FREE_PRICE = 0;
 export const MONTHLY_PRICE = 499;
 export const YEARLY_PRICE = 4999;
 export const ANNUAL_AT_MONTHLY_RATE = MONTHLY_PRICE * 12;
@@ -15,14 +17,37 @@ export const YEARLY_DISCOUNT_PERCENT =
   Math.round((YEARLY_SAVINGS / ANNUAL_AT_MONTHLY_RATE) * 1000) / 10;
 export const YEARLY_EFFECTIVE_MONTHLY = Math.round(YEARLY_PRICE / 12);
 
-export const PLAN_FEATURES = [
-  "Live daily dish availability board for staff",
-  "Instant scannable QR menus for every table",
-  "Unlimited menu categories & chef specials",
-  "Fast mobile menu with dietary & search filters",
+const PAID_UPGRADE_FEATURES = [
+  { label: "Upload custom restaurant & dish images", isUpgrade: true },
+  { label: "Custom background images & restaurant logo", isUpgrade: true },
+  { label: 'Remove the "Made by Dhruba" branding tag', isUpgrade: true },
 ];
 
+function buildPlanFeatures(isPaid) {
+  return [
+    { label: "Live daily dish availability board & table QR menus", included: true },
+    isPaid
+      ? { label: "Unlimited menu categories & chef specials", included: true, isUpgrade: true }
+      : { label: `Up to ${FREE_CATEGORY_LIMIT} menu categories`, included: true },
+    ...PAID_UPGRADE_FEATURES.map((feature) => ({
+      ...feature,
+      included: isPaid,
+    })),
+  ];
+}
+
 export const SUBSCRIPTION_PLANS = [
+  {
+    id: "free",
+    name: "Free Plan",
+    badge: "Starter",
+    price: FREE_PRICE,
+    cadence: "/ forever",
+    subtext: `Up to ${FREE_CATEGORY_LIMIT} categories & live QR menu`,
+    summaryLabel: `Free Plan (${formatCompactPrice(FREE_PRICE)}/forever)`,
+    isPaid: false,
+    features: buildPlanFeatures(false),
+  },
   {
     id: "monthly",
     name: "Monthly Plan",
@@ -31,6 +56,8 @@ export const SUBSCRIPTION_PLANS = [
     cadence: "/ month",
     subtext: "Billed monthly, cancel anytime",
     summaryLabel: `Monthly Plan (${formatCompactPrice(MONTHLY_PRICE)}/month)`,
+    isPaid: true,
+    features: buildPlanFeatures(true),
   },
   {
     id: "yearly",
@@ -42,6 +69,8 @@ export const SUBSCRIPTION_PLANS = [
     cadence: "/ year",
     subtext: `Only ${formatCompactPrice(YEARLY_EFFECTIVE_MONTHLY)}/month billed annually`,
     summaryLabel: `Yearly Plan (${formatCompactPrice(YEARLY_PRICE)}/year — Save ${formatCompactPrice(YEARLY_SAVINGS)}, ${YEARLY_DISCOUNT_PERCENT}% off)`,
+    isPaid: true,
+    features: buildPlanFeatures(true),
   },
 ];
 
@@ -55,4 +84,23 @@ export function buildSubscriptionInquiryMessage(plan) {
   }
 
   return `Hi! I'd like to register my restaurant staff on Smart Menu with the ${plan.summaryLabel}. Please help me get started.`;
+}
+
+export function resolveSubscriptionBackTarget({ locationState, isAuthenticated }) {
+  const from = locationState?.from;
+
+  if (typeof from === "string") {
+    if (from.startsWith("/menu/")) {
+      return { to: from, label: "Back to Menu", isStaffFlow: false, isMenuFlow: true };
+    }
+    if (from.startsWith("/staff") && !from.startsWith("/staff/register")) {
+      return { to: from, label: "Back to Staff Portal", isStaffFlow: true, isMenuFlow: false };
+    }
+  }
+
+  if (isAuthenticated) {
+    return { to: "/staff", label: "Back to Staff Portal", isStaffFlow: true, isMenuFlow: false };
+  }
+
+  return { to: "/", label: "Back to Home", isStaffFlow: false, isMenuFlow: false };
 }

@@ -1,23 +1,40 @@
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowLeft, Check, Sparkles, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
 import "@/components/Button/styles.css";
-import { PLAN_FEATURES, SUBSCRIPTION_PLANS } from "@/constants/subscriptionPlans";
+import {
+  resolveSubscriptionBackTarget,
+  SUBSCRIPTION_PLANS,
+} from "@/constants/subscriptionPlans";
 import { formatCompactPrice } from "@/helpers/formatCurrency";
+import useAuth from "@/hooks/useAuth";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import "./styles.css";
 
 const SubscriptionPage = () => {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  const backTarget = resolveSubscriptionBackTarget({
+    locationState: location.state,
+    isAuthenticated,
+  });
+  const contactBase = location.pathname.startsWith("/subscription")
+    ? "/subscription/contact"
+    : "/staff/register/contact";
+  const isReturningToWorkspace = backTarget.isStaffFlow || backTarget.isMenuFlow;
+
   return (
-    <BrandedCardLayout maxWidth="54rem">
+    <BrandedCardLayout maxWidth="68rem">
       <div className="subscription-page__topbar">
-        <Link to="/" className="subscription-page__back-link">
+        <Link to={backTarget.to} className="subscription-page__back-link">
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>Back to Home</span>
+          <span>{backTarget.label}</span>
         </Link>
-        <Link to="/staff/login" className="sm-text-link subscription-page__signin-link">
-          Already registered? Sign in
-        </Link>
+        {!isReturningToWorkspace && (
+          <Link to="/staff/login" className="sm-text-link subscription-page__signin-link">
+            Already registered? Sign in
+          </Link>
+        )}
       </div>
 
       <header className="subscription-page__header">
@@ -29,7 +46,8 @@ const SubscriptionPage = () => {
           Simple Pricing for Your Restaurant
         </h1>
         <p className="sm-card-subtitle subscription-page__subtitle">
-          Choose a plan below to get started with your staff portal and live QR table menus.
+          Start free with live QR menus, or upgrade to customize your restaurant branding, upload
+          images, and remove the attribution tag.
         </p>
       </header>
 
@@ -37,10 +55,13 @@ const SubscriptionPage = () => {
         {SUBSCRIPTION_PLANS.map((plan) => {
           const cardClasses = [
             "subscription-plan-card",
+            !plan.isPaid ? "subscription-plan-card--free" : "",
             plan.highlighted ? "subscription-plan-card--highlighted" : "",
           ]
             .filter(Boolean)
             .join(" ");
+
+          const showFreeReturnCta = !plan.isPaid && backTarget.isStaffFlow;
 
           return (
             <div key={plan.id} className={cardClasses}>
@@ -70,22 +91,57 @@ const SubscriptionPage = () => {
               </div>
 
               <ul className="subscription-plan-card__features">
-                {PLAN_FEATURES.map((feature) => (
-                  <li key={feature} className="subscription-plan-card__feature">
-                    <Check size={15} aria-hidden="true" className="subscription-plan-card__check" />
-                    <span>{feature}</span>
+                {plan.features.map((feature) => (
+                  <li
+                    key={feature.label}
+                    className={[
+                      "subscription-plan-card__feature",
+                      !feature.included ? "subscription-plan-card__feature--excluded" : "",
+                      feature.included && feature.isUpgrade
+                        ? "subscription-plan-card__feature--upgrade"
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {feature.included ? (
+                      <Check
+                        size={15}
+                        aria-hidden="true"
+                        className="subscription-plan-card__check"
+                      />
+                    ) : (
+                      <X
+                        size={15}
+                        aria-hidden="true"
+                        className="subscription-plan-card__cross"
+                      />
+                    )}
+                    <span>
+                      {feature.label}
+                      {!feature.included && (
+                        <span className="subscription-plan-card__sr-only"> (not included)</span>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
 
-              <Link
-                to={`/staff/register/contact?plan=${plan.id}`}
-                className={`sm-btn sm-btn--full ${
-                  plan.highlighted ? "sm-btn--primary" : "sm-btn--outline"
-                }`}
-              >
-                {`Choose ${plan.name}`}
-              </Link>
+              {showFreeReturnCta ? (
+                <Link to={backTarget.to} className="sm-btn sm-btn--outline sm-btn--full">
+                  Current Plan · Go Back
+                </Link>
+              ) : (
+                <Link
+                  to={`${contactBase}?plan=${plan.id}`}
+                  state={location.state}
+                  className={`sm-btn sm-btn--full ${
+                    plan.highlighted ? "sm-btn--primary" : "sm-btn--outline"
+                  }`}
+                >
+                  {`Choose ${plan.name}`}
+                </Link>
+              )}
             </div>
           );
         })}

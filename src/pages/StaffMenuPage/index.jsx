@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import Button from "@/components/Button";
 import RestaurantSelector from "@/components/RestaurantSelector";
+import { getCategoryLimit } from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import {
   createStaffCategory,
@@ -177,6 +178,7 @@ const StaffMenuPage = () => {
         <CategoriesPanel
           key={`categories-${activeRestaurantId}`}
           categories={categories}
+          categoryLimit={getCategoryLimit(activeRestaurant)}
           itemCountByCategory={itemCountByCategory}
           onCreateCategory={(payload) => createCategoryMutation.mutateAsync(payload)}
           onUpdateCategory={(categoryId, payload) =>

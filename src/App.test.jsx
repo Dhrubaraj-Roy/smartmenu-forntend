@@ -44,9 +44,19 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
       screen.getByRole("heading", { name: "Simple Pricing for Your Restaurant" })
     ).toBeInTheDocument();
     expect(screen.getByText(/Save ₹989 \(16\.5% off\)/i)).toBeInTheDocument();
+    expect(screen.getByText("₹0")).toBeInTheDocument();
     expect(screen.getByText("₹499")).toBeInTheDocument();
     expect(screen.getByText("₹4,999")).toBeInTheDocument();
     expect(screen.getByText("₹5,988")).toBeInTheDocument();
+    expect(screen.getByText(/Up to 5 menu categories/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Unlimited menu categories & chef specials/i)).toHaveLength(2);
+    expect(screen.getByRole("link", { name: /Choose Free Plan/i })).toHaveAttribute(
+      "href",
+      "/staff/register/contact?plan=free"
+    );
+    expect(screen.getAllByText(/Upload custom restaurant & dish images/i)).toHaveLength(3);
+    expect(screen.getAllByText(/Custom background images & restaurant logo/i)).toHaveLength(3);
+    expect(screen.getAllByText(/Remove the "Made by Dhruba" branding tag/i)).toHaveLength(3);
 
     const monthlyLink = screen.getByRole("link", { name: /Choose Monthly Plan/i });
     const yearlyLink = screen.getByRole("link", { name: /Choose Yearly Plan/i });

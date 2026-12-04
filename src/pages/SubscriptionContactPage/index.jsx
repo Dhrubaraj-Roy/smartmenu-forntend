@@ -8,20 +8,31 @@ import {
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import "@/components/Button/styles.css";
 import {
   buildSubscriptionInquiryMessage,
   getSubscriptionPlan,
+  resolveSubscriptionBackTarget,
   SUBSCRIPTION_CONTACT,
 } from "@/constants/subscriptionPlans";
+import useAuth from "@/hooks/useAuth";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import "./styles.css";
 
 const SubscriptionContactPage = () => {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [copiedField, setCopiedField] = useState("");
+  const backTarget = resolveSubscriptionBackTarget({
+    locationState: location.state,
+    isAuthenticated,
+  });
+  const plansRoute = location.pathname.startsWith("/subscription")
+    ? "/subscription"
+    : "/staff/register";
 
   const selectedPlan = getSubscriptionPlan(searchParams.get("plan"));
   const inquiryMessage = buildSubscriptionInquiryMessage(selectedPlan);
@@ -54,12 +65,19 @@ const SubscriptionContactPage = () => {
   return (
     <BrandedCardLayout maxWidth="38rem">
       <div className="subscription-contact-page__topbar">
-        <Link to="/staff/register" className="subscription-contact-page__back-link">
+        <Link
+          to={plansRoute}
+          state={location.state}
+          className="subscription-contact-page__back-link"
+        >
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Back to Plans</span>
         </Link>
-        <Link to="/staff/login" className="sm-text-link subscription-contact-page__signin-link">
-          Staff Sign In
+        <Link
+          to={backTarget.isMenuFlow || backTarget.isStaffFlow ? backTarget.to : "/staff/login"}
+          className="sm-text-link subscription-contact-page__signin-link"
+        >
+          {backTarget.isMenuFlow || backTarget.isStaffFlow ? backTarget.label : "Staff Sign In"}
         </Link>
       </div>
 
@@ -83,7 +101,11 @@ const SubscriptionContactPage = () => {
             <span className="subscription-contact-page__plan-label">Selected Plan</span>
             <p className="subscription-contact-page__plan-value">{selectedPlan.summaryLabel}</p>
           </div>
-          <Link to="/staff/register" className="sm-text-link subscription-contact-page__change-link">
+          <Link
+            to={plansRoute}
+            state={location.state}
+            className="sm-text-link subscription-contact-page__change-link"
+          >
             Change plan
           </Link>
         </div>
