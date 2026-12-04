@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 import CategoryVisual, { CategoryIcon } from "@/components/CategoryVisual";
 import { getCategoryVisual } from "@/helpers/categoryVisuals";
@@ -16,9 +17,16 @@ const CategoryModalShell = ({
   children,
 }) => {
   const closeBtnRef = useRef(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    if (!category) {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const categoryId = category?.id ?? null;
+
+  useEffect(() => {
+    if (categoryId === null) {
       return undefined;
     }
 
@@ -27,7 +35,7 @@ const CategoryModalShell = ({
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        onClose();
+        onCloseRef.current?.();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -37,7 +45,7 @@ const CategoryModalShell = ({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [category, onClose]);
+  }, [categoryId]);
 
   if (!category) {
     return null;
@@ -49,7 +57,7 @@ const CategoryModalShell = ({
   const nextCategory =
     currentIndex >= 0 && currentIndex < categories.length - 1 ? categories[currentIndex + 1] : null;
 
-  return (
+  const modalMarkup = (
     <div className="category-modal-backdrop" onClick={onClose} role="presentation">
       <div
         className="category-modal"
@@ -121,6 +129,15 @@ const CategoryModalShell = ({
       </div>
     </div>
   );
+
+  // Portal outside .sm-card (whose backdrop-filter creates a fixed containing block)
+  // while staying inside .staff-shell when present so staff theme tokens still apply.
+  const portalTarget =
+    typeof document !== "undefined"
+      ? document.querySelector(".staff-shell") || document.body
+      : null;
+
+  return portalTarget ? createPortal(modalMarkup, portalTarget) : modalMarkup;
 };
 
 export default CategoryModalShell;

@@ -2,7 +2,7 @@ const THEME_STORAGE_KEY = "smartmenu_theme";
 
 export function getInitialTheme() {
   if (typeof window === "undefined") {
-    return "dark";
+    return "light";
   }
 
   try {
@@ -14,7 +14,7 @@ export function getInitialTheme() {
     // Ignore storage errors in restricted browser environments.
   }
 
-  return "dark";
+  return "light";
 }
 
 export function saveThemePreference(theme) {

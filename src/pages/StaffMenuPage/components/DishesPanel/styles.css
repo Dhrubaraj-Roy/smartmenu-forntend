@@ -204,6 +204,9 @@
 .dishes-modal-toolbar {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
+  max-height: 60%;
+  overflow-y: auto;
   gap: 0.75rem;
   padding: 0.875rem 1.25rem;
   border-bottom: 1px solid var(--border-subtle);

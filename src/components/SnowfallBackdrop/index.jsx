@@ -64,9 +64,9 @@ function depositSnow(pile, col, amount) {
 
 function getIsDarkTheme() {
   if (typeof document === "undefined") {
-    return true;
+    return false;
   }
-  return document.documentElement.getAttribute("data-theme") !== "light";
+  return document.documentElement.getAttribute("data-theme") === "dark";
 }
 
 /**
