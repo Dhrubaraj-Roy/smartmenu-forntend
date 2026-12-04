@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/Button";
 import CategoryGrid from "@/components/CategoryGrid";
+import MadeByBadge from "@/components/MadeByBadge";
+import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import { DIETARY_TYPES, DIETARY_LABELS } from "@/constants/dietaryTypes";
+import { shouldShowAttribution } from "@/helpers/restaurant";
 import { useDebounce } from "@/hooks/useDebounce";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import CategoryModal from "@/pages/PublicMenuPage/components/CategoryModal";
@@ -24,6 +27,7 @@ function countSectionItems(categories = []) {
 
 const PublicMenuPage = () => {
   const { slug } = useParams();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawDietary = searchParams.get("dietary_type") || "";
@@ -219,6 +223,7 @@ const PublicMenuPage = () => {
 
   return (
     <main className="public-menu-shell">
+      <SnowfallBackdrop variant="adaptive" />
       <div className="public-menu-stack">
         <div ref={headerSentinelRef}>
           <MenuHeader
@@ -372,6 +377,12 @@ const PublicMenuPage = () => {
         activeFilterLabel={activeFilterLabel}
         onSelectCategory={(category) => setSelectedCategoryId(category.id)}
         onClose={() => setSelectedCategoryId(null)}
+      />
+
+      <MadeByBadge
+        visible={shouldShowAttribution(menu)}
+        redirectTo="/subscription"
+        linkState={{ from: `${location.pathname}${location.search}` }}
       />
     </main>
   );

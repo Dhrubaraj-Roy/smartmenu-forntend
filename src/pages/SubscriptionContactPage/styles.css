@@ -1,0 +1,172 @@
+.subscription-contact-page__topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.subscription-contact-page__back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.subscription-contact-page__back-link:hover {
+  color: var(--text-primary);
+}
+
+.subscription-contact-page__signin-link {
+  font-size: 0.875rem;
+}
+
+.subscription-contact-page__status-badge {
+  gap: 0.375rem;
+  background-color: var(--special-bg);
+  color: var(--special-text);
+}
+
+.subscription-contact-page__title {
+  margin-top: 0.75rem;
+}
+
+.subscription-contact-page__plan-pill {
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.subscription-contact-page__plan-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+}
+
+.subscription-contact-page__plan-value {
+  margin: 0.125rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subscription-contact-page__change-link {
+  font-size: 0.8125rem;
+}
+
+.subscription-contact-page__panel {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.subscription-contact-page__panel-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subscription-contact-page__panel-desc {
+  margin: -0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.subscription-contact-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.subscription-contact-page__actions .sm-btn--whatsapp {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.subscription-contact-page__actions .sm-btn--whatsapp:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.subscription-contact-page__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.subscription-contact-page__detail-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.84375rem;
+}
+
+.subscription-contact-page__detail-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.subscription-contact-page__detail-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subscription-contact-page__detail-value {
+  font-weight: 500;
+}
+
+.subscription-contact-page__copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.subscription-contact-page__copy-btn:hover {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+@media (max-width: 560px) {
+  .subscription-contact-page__actions > .sm-btn {
+    flex: 1 1 100%;
+  }
+}

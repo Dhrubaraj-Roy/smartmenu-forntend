@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import Button from "@/components/Button";
 import CategoryVisual from "@/components/CategoryVisual";
@@ -9,6 +10,7 @@ import "./styles.css";
 
 const CategoriesPanel = ({
   categories,
+  categoryLimit = null,
   itemCountByCategory,
   onCreateCategory,
   onUpdateCategory,
@@ -17,6 +19,10 @@ const CategoriesPanel = ({
   isUpdating,
   isDeleting,
 }) => {
+  const location = useLocation();
+  const hasCategoryLimit = typeof categoryLimit === "number" && categoryLimit > 0;
+  const isAtCategoryLimit = hasCategoryLimit && categories.length >= categoryLimit;
+
   const [newName, setNewName] = useState("");
   const [newOrder, setNewOrder] = useState("0");
   const [createErrors, setCreateErrors] = useState({});
@@ -31,6 +37,13 @@ const CategoriesPanel = ({
 
   const handleCreateSubmit = async (event) => {
     event.preventDefault();
+    if (isAtCategoryLimit) {
+      setCreateErrors({
+        form: `Free plan allows up to ${categoryLimit} categories. Upgrade your plan for unlimited categories.`,
+      });
+      return;
+    }
+
     const trimmedName = newName.trim();
     if (!trimmedName) {
       setCreateErrors({ name: "Category name is required." });
@@ -106,7 +119,13 @@ const CategoriesPanel = ({
             Organize your menu sections and display order. Deleting a category removes its dishes.
           </p>
         </div>
-        <span className="sm-badge">{categories.length} total</span>
+        <span
+          className={`sm-badge ${isAtCategoryLimit ? "categories-panel__limit-badge" : ""}`.trim()}
+        >
+          {hasCategoryLimit
+            ? `${categories.length} / ${categoryLimit} used`
+            : `${categories.length} total`}
+        </span>
       </div>
 
       <form className="categories-panel__create-form" onSubmit={handleCreateSubmit} noValidate>
@@ -117,6 +136,7 @@ const CategoriesPanel = ({
             placeholder="e.g. Starters"
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
+            disabled={isCreating || isAtCategoryLimit}
             error={createErrors.name}
           />
           <Input
@@ -126,16 +146,31 @@ const CategoriesPanel = ({
             min="0"
             value={newOrder}
             onChange={(event) => setNewOrder(event.target.value)}
+            disabled={isCreating || isAtCategoryLimit}
             error={createErrors.display_order}
           />
         </div>
+        {isAtCategoryLimit && (
+          <div className="categories-panel__limit-notice" role="status">
+            <span>
+              Free plan limit reached ({categoryLimit} of {categoryLimit} categories).
+            </span>{" "}
+            <Link
+              to="/subscription"
+              state={{ from: `${location.pathname}${location.search}` }}
+              className="sm-text-link"
+            >
+              Upgrade for unlimited categories
+            </Link>
+          </div>
+        )}
         {createErrors.form && (
           <div className="sm-alert-error" role="alert">
             {createErrors.form}
           </div>
         )}
         <div>
-          <Button type="submit" disabled={isCreating}>
+          <Button type="submit" disabled={isCreating || isAtCategoryLimit}>
             <Plus size={16} aria-hidden="true" />
             <span>{isCreating ? "Adding…" : "Add category"}</span>
           </Button>

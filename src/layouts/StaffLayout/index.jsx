@@ -1,9 +1,12 @@
-import { ClipboardCheck, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { ClipboardCheck, ExternalLink, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
+import MadeByBadge from "@/components/MadeByBadge";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
+import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import ThemeToggle from "@/components/ThemeToggle";
+import { shouldShowAttribution } from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
@@ -16,6 +19,7 @@ const NAV_ITEMS = [
 
 const StaffLayout = ({ children }) => {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const { activeRestaurant, searchParams } = useActiveStaffRestaurant();
 
@@ -25,6 +29,8 @@ const StaffLayout = ({ children }) => {
   const displayName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.username || "Staff";
 
+  const showAttribution = shouldShowAttribution(activeRestaurant);
+
   const handleLogout = () => {
     logout();
     navigate("/staff/login", { replace: true });
@@ -32,6 +38,7 @@ const StaffLayout = ({ children }) => {
 
   return (
     <div className="staff-shell">
+      <SnowfallBackdrop variant="night" />
       <a href="#staff-main-content" className="sm-skip-link no-print">
         Skip to main content
       </a>
@@ -68,6 +75,18 @@ const StaffLayout = ({ children }) => {
           </nav>
 
           <div className="staff-account">
+            {activeRestaurant?.slug && (
+              <Link
+                to={`/menu/${encodeURIComponent(activeRestaurant.slug)}`}
+                className="staff-topbar__live-link"
+                target="_blank"
+                rel="noreferrer"
+                title={`Open live customer menu for ${activeRestaurant.name}`}
+              >
+                <span>Live Menu</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </Link>
+            )}
             <span className="staff-account__name">{displayName}</span>
             <ThemeToggle compact />
             <Button variant="ghost" onClick={handleLogout}>
@@ -81,6 +100,12 @@ const StaffLayout = ({ children }) => {
       <main id="staff-main-content" className="staff-main">
         {children || <Outlet />}
       </main>
+
+      <MadeByBadge
+        visible={showAttribution}
+        redirectTo="/subscription"
+        linkState={{ from: `${location.pathname}${location.search}` }}
+      />
     </div>
   );
 };

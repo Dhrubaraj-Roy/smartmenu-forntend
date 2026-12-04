@@ -1,4 +1,4 @@
-import { QrCode, ShieldCheck } from "lucide-react";
+import { QrCode, ShieldCheck, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
@@ -19,6 +19,10 @@ const HomePage = () => {
         <Link to="/staff/login" className="sm-btn sm-btn--primary">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>Staff Portal Sign In</span>
+        </Link>
+        <Link to="/staff/register" className="sm-btn sm-btn--secondary">
+          <UserPlus size={16} aria-hidden="true" />
+          <span>Register Staff</span>
         </Link>
         <Link to="/menu/demo-restaurant" className="sm-btn sm-btn--outline">
           <QrCode size={16} aria-hidden="true" />
