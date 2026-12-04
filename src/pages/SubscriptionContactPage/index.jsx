@@ -1,12 +1,4 @@
-import {
-  ArrowLeft,
-  Check,
-  Copy,
-  Mail,
-  MessageCircle,
-  Phone,
-  Wrench,
-} from "lucide-react";
+import { ArrowLeft, Check, Copy, Mail, MessageCircle, Phone, Wrench } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -86,12 +78,10 @@ const SubscriptionContactPage = () => {
           <Wrench size={13} aria-hidden="true" />
           <span>Under Construction</span>
         </span>
-        <h1 className="sm-card-title subscription-contact-page__title">
-          This page is being built
-        </h1>
+        <h1 className="sm-card-title subscription-contact-page__title">This page is being built</h1>
         <p className="sm-card-subtitle">
-          Online staff registration and payment checkout are currently being built. For now,
-          please reach out using the contact info below to activate your account.
+          Online staff registration and payment checkout are currently being built. For now, please
+          reach out using the contact info below to activate your account.
         </p>
       </header>
 

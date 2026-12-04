@@ -2,10 +2,7 @@ import { ArrowLeft, Check, Sparkles, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import "@/components/Button/styles.css";
-import {
-  resolveSubscriptionBackTarget,
-  SUBSCRIPTION_PLANS,
-} from "@/constants/subscriptionPlans";
+import { resolveSubscriptionBackTarget, SUBSCRIPTION_PLANS } from "@/constants/subscriptionPlans";
 import { formatCompactPrice } from "@/helpers/formatCurrency";
 import useAuth from "@/hooks/useAuth";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
@@ -111,11 +108,7 @@ const SubscriptionPage = () => {
                         className="subscription-plan-card__check"
                       />
                     ) : (
-                      <X
-                        size={15}
-                        aria-hidden="true"
-                        className="subscription-plan-card__cross"
-                      />
+                      <X size={15} aria-hidden="true" className="subscription-plan-card__cross" />
                     )}
                     <span>
                       {feature.label}

@@ -20,9 +20,7 @@ function seedSnowPile(width) {
   const pile = new Float32Array(cols);
   for (let x = 0; x < cols; x += 1) {
     const wave =
-      Math.sin(x * 0.045) * 0.8 +
-      Math.sin(x * 0.13 + 1.4) * 0.55 +
-      Math.sin(x * 0.31 + 0.7) * 0.35;
+      Math.sin(x * 0.045) * 0.8 + Math.sin(x * 0.13 + 1.4) * 0.55 + Math.sin(x * 0.31 + 0.7) * 0.35;
     pile[x] = Math.max(INITIAL_MIN_PILE, 2.6 + wave);
   }
   return pile;
@@ -104,9 +102,8 @@ const SnowfallBackdrop = ({ variant = "adaptive" }) => {
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let pile = seedSnowPile(width);
-    let flakes = Array.from(
-      { length: Math.min(68, Math.max(26, Math.round(width / 24))) },
-      () => createFlake(width, height, false)
+    let flakes = Array.from({ length: Math.min(68, Math.max(26, Math.round(width / 24))) }, () =>
+      createFlake(width, height, false)
     );
     let isDark = getIsDarkTheme();
     let rafId = null;
@@ -247,10 +244,7 @@ const SnowfallBackdrop = ({ variant = "adaptive" }) => {
   }, [variant]);
 
   return (
-    <div
-      className={`sm-snowfall sm-snowfall--${variant} no-print`}
-      aria-hidden="true"
-    >
+    <div className={`sm-snowfall sm-snowfall--${variant} no-print`} aria-hidden="true">
       <canvas ref={canvasRef} className="sm-snowfall__canvas" />
 
       {!canvasActive && (
@@ -260,11 +254,7 @@ const SnowfallBackdrop = ({ variant = "adaptive" }) => {
           ))}
 
           <div className="sm-snowfall__bank">
-            <svg
-              className="sm-snowfall__bank-svg"
-              viewBox="0 0 1200 12"
-              preserveAspectRatio="none"
-            >
+            <svg className="sm-snowfall__bank-svg" viewBox="0 0 1200 12" preserveAspectRatio="none">
               <path
                 className="sm-snowfall__mound"
                 d="M0 10 L18 8 L32 9 L48 7 L64 8 L82 6 L104 9 L122 7 L142 8 L164 6 L186 9 L208 7 L228 8 L252 6 L276 9 L298 7 L320 8 L344 5 L368 9 L392 7 L414 8 L438 6 L462 8 L484 7 L510 9 L536 6 L558 8 L582 7 L606 9 L630 6 L654 8 L678 7 L702 9 L726 6 L750 8 L774 7 L798 9 L822 6 L848 8 L872 7 L896 9 L920 6 L944 8 L968 7 L992 9 L1018 6 L1042 8 L1066 7 L1090 9 L1116 6 L1140 8 L1164 7 L1184 9 L1200 8 L1200 12 L0 12 Z"

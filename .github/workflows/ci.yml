@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [production]
+    branches: ["**"]
   pull_request:
-    branches: [production]
+    branches: ["**"]
 
 jobs:
   verify:

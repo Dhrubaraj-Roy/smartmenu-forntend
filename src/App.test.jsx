@@ -65,9 +65,7 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
 
     fireEvent.click(yearlyLink);
 
-    expect(
-      screen.getByRole("heading", { name: /This page is being built/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
     expect(screen.getByText(/Yearly Plan \(₹4,999\/year/i)).toBeInTheDocument();
 
     const emailLink = screen.getByRole("link", { name: /^Email Us$/i });
@@ -97,9 +95,7 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
 
     fireEvent.click(screen.getByRole("link", { name: /Choose Monthly Plan/i }));
 
-    expect(
-      screen.getByRole("heading", { name: /This page is being built/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
     expect(screen.getByText(/Monthly Plan \(₹499\/month\)/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Email Us$/i })).toHaveAttribute(
       "href",

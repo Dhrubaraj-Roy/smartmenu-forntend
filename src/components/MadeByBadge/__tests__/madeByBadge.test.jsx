@@ -8,11 +8,7 @@ import { resolveSubscriptionBackTarget } from "@/constants/subscriptionPlans";
 import { shouldShowAttribution } from "@/helpers/restaurant";
 import { tokenStorage } from "@/helpers/tokenStorage";
 import { routes } from "@/router/routes";
-import {
-  mockPublicMenuCatalog,
-  mockStaffRestaurants,
-  server,
-} from "@/services/test/mswServer";
+import { mockPublicMenuCatalog, mockStaffRestaurants, server } from "@/services/test/mswServer";
 
 function renderRoute(initialPath) {
   const router = createMemoryRouter(routes, { initialEntries: [initialPath] });
@@ -125,9 +121,7 @@ describe("MadeByBadge attribution across routes", () => {
 
     fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Plan/i }));
 
-    expect(
-      screen.getByRole("heading", { name: /This page is being built/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
     const backFromContact = screen.getByRole("link", { name: /Back to Menu/i });
     expect(backFromContact).toHaveAttribute("href", "/menu/spice-garden");
 
@@ -189,9 +183,7 @@ describe("MadeByBadge attribution across routes", () => {
 
     fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Plan/i }));
 
-    expect(
-      screen.getByRole("heading", { name: /This page is being built/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
     const backFromContact = screen.getByRole("link", { name: /Back to Staff Portal/i });
     expect(backFromContact).toHaveAttribute("href", "/staff/menu?restaurant=1");
 
