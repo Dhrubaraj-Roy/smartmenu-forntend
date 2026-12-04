@@ -105,7 +105,11 @@ const LoginForm = () => {
       </form>
 
       <p className="login-form-box__footnote">
-        Staff accounts are provisioned by your administrator.{" "}
+        Need a staff account?{" "}
+        <Link to="/staff/register" className="sm-text-link">
+          View subscription plans
+        </Link>{" "}
+        ·{" "}
         <Link to="/" className="sm-text-link">
           Back to home
         </Link>

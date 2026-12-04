@@ -6,6 +6,8 @@ import PublicMenuPage from "@/pages/PublicMenuPage";
 import StaffAvailabilityPage from "@/pages/StaffAvailabilityPage";
 import StaffMenuPage from "@/pages/StaffMenuPage";
 import StaffProfilePage from "@/pages/StaffProfilePage";
+import SubscriptionContactPage from "@/pages/SubscriptionContactPage";
+import SubscriptionPage from "@/pages/SubscriptionPage";
 import PrivateRoute from "@/router/PrivateRoute";
 
 export const routes = [
@@ -20,6 +22,22 @@ export const routes = [
   {
     path: "/staff/login",
     element: <AuthPage />,
+  },
+  {
+    path: "/staff/register",
+    element: <SubscriptionPage />,
+  },
+  {
+    path: "/staff/register/contact",
+    element: <SubscriptionContactPage />,
+  },
+  {
+    path: "/subscription",
+    element: <SubscriptionPage />,
+  },
+  {
+    path: "/subscription/contact",
+    element: <SubscriptionContactPage />,
   },
   {
     element: <PrivateRoute />,
