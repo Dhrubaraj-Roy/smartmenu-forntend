@@ -1,18 +1,17 @@
 import { LayoutGrid, List } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
 
 import Button from "@/components/Button";
 import CategoryGrid from "@/components/CategoryGrid";
 import CategoryVisual from "@/components/CategoryVisual";
 import { getCategoryVisual } from "@/helpers/categoryVisuals";
+import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useDebounce from "@/hooks/useDebounce";
 import {
   bulkUpdateAvailability,
   fetchStaffCategories,
   fetchStaffItems,
-  fetchStaffRestaurants,
   menuQueryKeys,
   toggleItemAvailability,
 } from "@/services/menu";
@@ -52,7 +51,8 @@ function groupItemsByCategory(items, categories) {
 
 const StaffAvailabilityPage = () => {
   const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { restaurants, activeRestaurant, activeRestaurantId, selectRestaurant, restaurantsQuery } =
+    useActiveStaffRestaurant();
 
   const [searchInput, setSearchInput] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -64,26 +64,6 @@ const StaffAvailabilityPage = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
 
   const debouncedSearch = useDebounce(searchInput, 250);
-
-  const restaurantsQuery = useQuery({
-    queryKey: menuQueryKeys.staffRestaurants(),
-    queryFn: ({ signal }) => fetchStaffRestaurants({ signal }),
-  });
-
-  const restaurants = useMemo(() => restaurantsQuery.data ?? [], [restaurantsQuery.data]);
-  const requestedRestaurantId = searchParams.get("restaurant");
-
-  const activeRestaurant = useMemo(() => {
-    if (restaurants.length === 0) {
-      return null;
-    }
-    return (
-      restaurants.find((restaurant) => String(restaurant.id) === String(requestedRestaurantId)) ||
-      restaurants[0]
-    );
-  }, [restaurants, requestedRestaurantId]);
-
-  const activeRestaurantId = activeRestaurant?.id ?? null;
 
   const categoriesQuery = useQuery({
     queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
@@ -268,9 +248,7 @@ const StaffAvailabilityPage = () => {
   });
 
   const handleSelectRestaurant = (nextId) => {
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set("restaurant", nextId);
-    setSearchParams(nextParams, { replace: true });
+    selectRestaurant(nextId);
     setCategoryFilter("");
     setSelectedIds([]);
     setSelectedCategoryId(null);

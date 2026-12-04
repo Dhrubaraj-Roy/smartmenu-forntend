@@ -41,7 +41,9 @@ describe("Staff Daily Availability Board (/staff)", () => {
     expect(
       await screen.findByRole("heading", { name: "Daily Availability Board" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Spice Garden")).toBeInTheDocument();
+    expect(screen.getAllByText("Spice Garden").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByLabelText("Managing Spice Garden")).toBeInTheDocument();
+    expect(screen.getByText("/menu/spice-garden")).toBeInTheDocument();
     expect(screen.queryByLabelText("Active restaurant")).not.toBeInTheDocument();
 
     const startersBox = await screen.findByRole("button", { name: /Open Starters/i });

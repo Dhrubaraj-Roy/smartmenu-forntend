@@ -1,0 +1,46 @@
+.restaurant-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-text));
+  color: var(--text-inverse);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 16px -6px rgb(4 120 87 / 0.45);
+}
+
+[data-theme="dark"] .restaurant-monogram {
+  background: linear-gradient(135deg, #10b981, #047857);
+  color: #ffffff;
+}
+
+.restaurant-monogram--sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.6875rem;
+  box-shadow: 0 3px 8px -4px rgb(4 120 87 / 0.45);
+}
+
+.restaurant-monogram--md {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.9375rem;
+}
+
+.restaurant-monogram--lg {
+  width: 3.375rem;
+  height: 3.375rem;
+  border-radius: var(--radius-xl);
+  font-size: 1.125rem;
+}
+
+@media (max-width: 480px) {
+  .restaurant-monogram--lg {
+    width: 2.875rem;
+    height: 2.875rem;
+    font-size: 1rem;
+  }
+}

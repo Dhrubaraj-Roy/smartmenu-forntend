@@ -12,8 +12,34 @@ const AvailabilityHeader = ({
   totalCount,
   isItemsLoading,
 }) => {
+  const headerActions = activeRestaurant ? (
+    <>
+      {!isItemsLoading && (
+        <span className="sm-badge sm-badge--success">
+          {availableCount} of {totalCount} available today
+        </span>
+      )}
+      <Link
+        to={`/menu/${activeRestaurant.slug}`}
+        className="availability-header__preview-link"
+        target="_blank"
+        rel="noreferrer"
+      >
+        <span>View public menu</span>
+        <ExternalLink size={14} aria-hidden="true" />
+      </Link>
+    </>
+  ) : null;
+
   return (
     <header className="availability-header">
+      <RestaurantSelector
+        restaurants={restaurants}
+        activeRestaurant={activeRestaurant}
+        onSelectRestaurant={onSelectRestaurant}
+        actions={headerActions}
+      />
+
       <div className="availability-header__top">
         <div>
           <h1 className="sm-card-title">Daily Availability Board</h1>
@@ -22,32 +48,7 @@ const AvailabilityHeader = ({
             right away.
           </p>
         </div>
-
-        {activeRestaurant && (
-          <div className="availability-header__meta">
-            {!isItemsLoading && (
-              <span className="sm-badge sm-badge--success">
-                {availableCount} of {totalCount} available today
-              </span>
-            )}
-            <Link
-              to={`/menu/${activeRestaurant.slug}`}
-              className="availability-header__preview-link"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>View public menu</span>
-              <ExternalLink size={14} aria-hidden="true" />
-            </Link>
-          </div>
-        )}
       </div>
-
-      <RestaurantSelector
-        restaurants={restaurants}
-        activeRestaurant={activeRestaurant}
-        onSelectRestaurant={onSelectRestaurant}
-      />
     </header>
   );
 };
