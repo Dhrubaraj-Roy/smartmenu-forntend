@@ -1,5 +1,6 @@
-import { Search, Sparkles, X } from "lucide-react";
+import { ArrowUp, Search, Sparkles, X } from "lucide-react";
 
+import RestaurantMonogram from "@/components/RestaurantMonogram";
 import { DIETARY_LABELS, DIETARY_TYPES } from "@/constants/dietaryTypes";
 import "./styles.css";
 
@@ -21,9 +22,36 @@ const MenuFilters = ({
   hasActiveFilters,
   onClearFilters,
   isFetching,
+  stickyRestaurant = null,
 }) => {
   return (
     <section className="menu-filters" aria-label="Filter menu dishes">
+      {stickyRestaurant && (
+        <div className="menu-filters__sticky-brand">
+          <div className="menu-filters__sticky-identity">
+            <RestaurantMonogram name={stickyRestaurant.name} size="sm" />
+            <span className="menu-filters__sticky-name">{stickyRestaurant.name}</span>
+            {stickyRestaurant.availableCount > 0 && (
+              <span className="menu-filters__sticky-live">
+                <span className="menu-filters__sticky-live-dot" aria-hidden="true" />
+                {stickyRestaurant.availableCount} live
+              </span>
+            )}
+          </div>
+          {stickyRestaurant.onScrollTop && (
+            <button
+              type="button"
+              className="menu-filters__top-btn"
+              onClick={stickyRestaurant.onScrollTop}
+              aria-label="Scroll to restaurant header"
+            >
+              <ArrowUp size={13} aria-hidden="true" />
+              <span>Top</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="menu-filters__search-row">
         <div className="menu-filters__search-box">
           <Search size={16} className="menu-filters__search-icon" aria-hidden="true" />

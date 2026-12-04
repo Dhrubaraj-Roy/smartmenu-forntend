@@ -1,10 +1,12 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import Button from "@/components/Button";
 import RestaurantSelector from "@/components/RestaurantSelector";
+import { getCategoryLimit } from "@/helpers/restaurant";
+import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import {
   createStaffCategory,
   createStaffItem,
@@ -12,7 +14,6 @@ import {
   deleteStaffItem,
   fetchStaffCategories,
   fetchStaffItems,
-  fetchStaffRestaurants,
   menuQueryKeys,
   updateStaffCategory,
   updateStaffItem,
@@ -24,27 +25,8 @@ import "./styles.css";
 
 const StaffMenuPage = () => {
   const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const restaurantsQuery = useQuery({
-    queryKey: menuQueryKeys.staffRestaurants(),
-    queryFn: ({ signal }) => fetchStaffRestaurants({ signal }),
-  });
-
-  const restaurants = useMemo(() => restaurantsQuery.data ?? [], [restaurantsQuery.data]);
-  const requestedRestaurantId = searchParams.get("restaurant");
-
-  const activeRestaurant = useMemo(() => {
-    if (restaurants.length === 0) {
-      return null;
-    }
-    return (
-      restaurants.find((restaurant) => String(restaurant.id) === String(requestedRestaurantId)) ||
-      restaurants[0]
-    );
-  }, [restaurants, requestedRestaurantId]);
-
-  const activeRestaurantId = activeRestaurant?.id ?? null;
+  const { restaurants, activeRestaurant, activeRestaurantId, selectRestaurant, restaurantsQuery } =
+    useActiveStaffRestaurant();
 
   const categoriesQuery = useQuery({
     queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
@@ -121,9 +103,7 @@ const StaffMenuPage = () => {
   });
 
   const handleSelectRestaurant = (nextId) => {
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set("restaurant", nextId);
-    setSearchParams(nextParams, { replace: true });
+    selectRestaurant(nextId);
   };
 
   if (restaurantsQuery.isLoading) {
@@ -165,6 +145,24 @@ const StaffMenuPage = () => {
   return (
     <div className="staff-menu-page">
       <header className="sm-card staff-menu-header no-print">
+        <RestaurantSelector
+          restaurants={restaurants}
+          activeRestaurant={activeRestaurant}
+          onSelectRestaurant={handleSelectRestaurant}
+          selectId="staff-menu-restaurant-select"
+          actions={
+            <Link
+              to={`/menu/${activeRestaurant.slug}`}
+              className="staff-menu-header__preview-link"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span>View public menu</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </Link>
+          }
+        />
+
         <div className="staff-menu-header__top">
           <div>
             <h1 className="sm-card-title">Categories, Dishes &amp; Table QR</h1>
@@ -173,30 +171,14 @@ const StaffMenuPage = () => {
               cards.
             </p>
           </div>
-
-          <Link
-            to={`/menu/${activeRestaurant.slug}`}
-            className="staff-menu-header__preview-link"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span>View public menu</span>
-            <ExternalLink size={14} aria-hidden="true" />
-          </Link>
         </div>
-
-        <RestaurantSelector
-          restaurants={restaurants}
-          activeRestaurant={activeRestaurant}
-          onSelectRestaurant={handleSelectRestaurant}
-          selectId="staff-menu-restaurant-select"
-        />
       </header>
 
       <div className="staff-menu-grid">
         <CategoriesPanel
           key={`categories-${activeRestaurantId}`}
           categories={categories}
+          categoryLimit={getCategoryLimit(activeRestaurant)}
           itemCountByCategory={itemCountByCategory}
           onCreateCategory={(payload) => createCategoryMutation.mutateAsync(payload)}
           onUpdateCategory={(categoryId, payload) =>

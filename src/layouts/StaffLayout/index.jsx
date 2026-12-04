@@ -1,8 +1,13 @@
-import { ClipboardCheck, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { ClipboardCheck, ExternalLink, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
+import MadeByBadge from "@/components/MadeByBadge";
+import RestaurantMonogram from "@/components/RestaurantMonogram";
+import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import ThemeToggle from "@/components/ThemeToggle";
+import { shouldShowAttribution } from "@/helpers/restaurant";
+import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
 
@@ -14,10 +19,17 @@ const NAV_ITEMS = [
 
 const StaffLayout = ({ children }) => {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const { activeRestaurant, searchParams } = useActiveStaffRestaurant();
+
+  const restaurantQuery = searchParams.get("restaurant");
+  const navSuffix = restaurantQuery ? `?restaurant=${encodeURIComponent(restaurantQuery)}` : "";
 
   const displayName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.username || "Staff";
+
+  const showAttribution = shouldShowAttribution(activeRestaurant);
 
   const handleLogout = () => {
     logout();
@@ -26,6 +38,7 @@ const StaffLayout = ({ children }) => {
 
   return (
     <div className="staff-shell">
+      <SnowfallBackdrop variant="night" />
       <a href="#staff-main-content" className="sm-skip-link no-print">
         Skip to main content
       </a>
@@ -34,13 +47,22 @@ const StaffLayout = ({ children }) => {
           <div className="staff-brand">
             <span className="staff-brand__title">Smart Menu</span>
             <span className="sm-badge sm-badge--success">Staff Portal</span>
+            {activeRestaurant && (
+              <div
+                className="staff-brand__restaurant"
+                aria-label={`Managing ${activeRestaurant.name}`}
+              >
+                <RestaurantMonogram name={activeRestaurant.name} size="sm" />
+                <span className="staff-brand__restaurant-name">{activeRestaurant.name}</span>
+              </div>
+            )}
           </div>
 
           <nav className="staff-nav" aria-label="Staff navigation">
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
-                to={to}
+                to={`${to}${navSuffix}`}
                 end={end}
                 className={({ isActive }) =>
                   isActive ? "staff-nav__link staff-nav__link--active" : "staff-nav__link"
@@ -53,6 +75,18 @@ const StaffLayout = ({ children }) => {
           </nav>
 
           <div className="staff-account">
+            {activeRestaurant?.slug && (
+              <Link
+                to={`/menu/${encodeURIComponent(activeRestaurant.slug)}`}
+                className="staff-topbar__live-link"
+                target="_blank"
+                rel="noreferrer"
+                title={`Open live customer menu for ${activeRestaurant.name}`}
+              >
+                <span>Live Menu</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </Link>
+            )}
             <span className="staff-account__name">{displayName}</span>
             <ThemeToggle compact />
             <Button variant="ghost" onClick={handleLogout}>
@@ -66,6 +100,12 @@ const StaffLayout = ({ children }) => {
       <main id="staff-main-content" className="staff-main">
         {children || <Outlet />}
       </main>
+
+      <MadeByBadge
+        visible={showAttribution}
+        redirectTo="/subscription"
+        linkState={{ from: `${location.pathname}${location.search}` }}
+      />
     </div>
   );
 };

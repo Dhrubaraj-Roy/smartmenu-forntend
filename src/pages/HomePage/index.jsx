@@ -1,8 +1,7 @@
-import { QrCode, ShieldCheck } from "lucide-react";
+import { QrCode, ShieldCheck, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
-import { apiURL } from "@/helpers/env";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import "./styles.css";
 
@@ -21,15 +20,14 @@ const HomePage = () => {
           <ShieldCheck size={16} aria-hidden="true" />
           <span>Staff Portal Sign In</span>
         </Link>
+        <Link to="/staff/register" className="sm-btn sm-btn--secondary">
+          <UserPlus size={16} aria-hidden="true" />
+          <span>Register Staff</span>
+        </Link>
         <Link to="/menu/demo-restaurant" className="sm-btn sm-btn--outline">
           <QrCode size={16} aria-hidden="true" />
           <span>Preview Sample QR Route</span>
         </Link>
-      </div>
-
-      <div className="home-page__env">
-        <span className="home-page__env-label">API Base URL:</span>{" "}
-        <code>{apiURL || "Same-origin Vite /api proxy"}</code>
       </div>
     </BrandedCardLayout>
   );

@@ -1,0 +1,79 @@
+.sm-snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Light mode: crisp light backdrop without dark overlay on either view */
+.sm-snowfall--adaptive {
+  background: radial-gradient(circle at 50% -10%, rgb(186 230 253 / 0.22), transparent 56%);
+}
+
+[data-theme="dark"] .sm-snowfall--adaptive {
+  background:
+    radial-gradient(circle at 50% -10%, rgb(255 255 255 / 0.05), transparent 52%),
+    linear-gradient(180deg, #030304 0%, #070709 60%, #09090b 100%);
+}
+
+.sm-snowfall--night {
+  background: transparent;
+}
+
+.sm-snowfall__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Light mode fallback snow specks & bottom bank: icy light blue in both views */
+.sm-snowfall__flake {
+  position: absolute;
+  top: var(--flake-top, 18%);
+  left: var(--flake-left, 50%);
+  width: var(--flake-size, 2.5px);
+  height: var(--flake-size, 2.5px);
+  border-radius: 9999px;
+  opacity: var(--flake-opacity, 0.85);
+  background: radial-gradient(circle, #7dd3fc 35%, #38bdf8 100%);
+  box-shadow:
+    0 0 4px rgb(14 165 233 / 0.35),
+    0 0 0 1px rgb(56 189 248 / 0.35);
+}
+
+[data-theme="dark"] .sm-snowfall__flake {
+  background: #ffffff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.6);
+}
+
+.sm-snowfall__bank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+}
+
+.sm-snowfall__bank-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sm-snowfall__mound {
+  fill: #bae6fd;
+  stroke: #38bdf8;
+  stroke-width: 0.9;
+}
+
+[data-theme="dark"] .sm-snowfall__mound {
+  fill: rgb(232 238 246 / 0.9);
+  stroke: rgb(255 255 255 / 0.65);
+}
+
+@media print {
+  .sm-snowfall {
+    display: none !important;
+  }
+}

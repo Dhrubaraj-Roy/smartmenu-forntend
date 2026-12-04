@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import AppContainer from "@/AppContainer";
 import { tokenStorage } from "@/helpers/tokenStorage";
@@ -293,5 +293,45 @@ describe("Public QR Menu (/menu/:slug)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+  });
+
+  it("reveals a compact sticky restaurant bar when the header scrolls out of view", async () => {
+    const originalObserver = window.IntersectionObserver;
+    const originalScrollTo = window.scrollTo;
+    let triggerIntersection;
+
+    window.IntersectionObserver = class MockIntersectionObserver {
+      constructor(callback) {
+        triggerIntersection = callback;
+      }
+      observe() {}
+      disconnect() {}
+    };
+    window.scrollTo = vi.fn();
+
+    try {
+      renderMenuRoute("/menu/spice-garden");
+
+      expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Scroll to restaurant header" })
+      ).not.toBeInTheDocument();
+
+      act(() => {
+        triggerIntersection([{ isIntersecting: false, boundingClientRect: { top: -120 } }]);
+      });
+
+      const scrollTopBtn = await screen.findByRole("button", {
+        name: "Scroll to restaurant header",
+      });
+      expect(scrollTopBtn).toBeInTheDocument();
+      expect(screen.getAllByText("Spice Garden").length).toBeGreaterThanOrEqual(2);
+
+      fireEvent.click(scrollTopBtn);
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+    } finally {
+      window.IntersectionObserver = originalObserver;
+      window.scrollTo = originalScrollTo;
+    }
   });
 });
