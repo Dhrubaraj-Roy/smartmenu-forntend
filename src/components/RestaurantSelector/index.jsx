@@ -1,4 +1,6 @@
+import RestaurantBannerBackdrop from "@/components/RestaurantBannerBackdrop";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
+import { getRestaurantBranding } from "@/helpers/restaurantBranding";
 import "./styles.css";
 
 const RestaurantSelector = ({
@@ -14,11 +16,22 @@ const RestaurantSelector = ({
 
   const hasMultipleRestaurants = restaurants.length > 1;
   const isLive = Boolean(activeRestaurant.is_active);
+  const branding = getRestaurantBranding(activeRestaurant);
+  const hasBanner = Boolean(branding.bannerDesktop);
 
   return (
-    <div className="restaurant-selector">
+    <div
+      className={`restaurant-selector ${hasBanner ? "restaurant-selector--branded" : ""}`.trim()}
+    >
+      {hasBanner && <RestaurantBannerBackdrop branding={branding} />}
+
       <div className="restaurant-selector__identity">
-        <RestaurantMonogram name={activeRestaurant.name} size="md" />
+        <RestaurantMonogram
+          name={activeRestaurant.name}
+          slug={activeRestaurant.slug}
+          logoSrc={branding.logo}
+          size="md"
+        />
 
         <div className="restaurant-selector__copy">
           <div className="restaurant-selector__eyebrow">

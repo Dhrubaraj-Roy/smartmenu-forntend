@@ -52,7 +52,12 @@ const StaffLayout = ({ children }) => {
                 className="staff-brand__restaurant"
                 aria-label={`Managing ${activeRestaurant.name}`}
               >
-                <RestaurantMonogram name={activeRestaurant.name} size="sm" />
+                <RestaurantMonogram
+                  name={activeRestaurant.name}
+                  slug={activeRestaurant.slug}
+                  logoSrc={activeRestaurant.logo_url || activeRestaurant.logo || null}
+                  size="sm"
+                />
                 <span className="staff-brand__restaurant-name">{activeRestaurant.name}</span>
               </div>
             )}

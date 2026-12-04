@@ -83,25 +83,25 @@
 }
 
 /* Warm Amber differentiation for staff restaurant banner, monogram & topbar badge */
-.staff-shell .restaurant-monogram {
+.staff-shell .restaurant-monogram:not(.restaurant-monogram--logo) {
   background: linear-gradient(135deg, #f59e0b, #b45309);
   color: #ffffff;
   box-shadow: 0 6px 16px -6px rgb(180 83 9 / 0.38);
 }
 
-[data-theme="dark"] .staff-shell .restaurant-monogram {
+[data-theme="dark"] .staff-shell .restaurant-monogram:not(.restaurant-monogram--logo) {
   background: linear-gradient(135deg, #f59e0b, #b45309);
   color: #ffffff;
   border: 1px solid rgb(251 191 36 / 0.28);
   box-shadow: 0 6px 16px -6px rgb(245 158 11 / 0.35);
 }
 
-.staff-shell .restaurant-selector {
+.staff-shell .restaurant-selector:not(.restaurant-selector--branded) {
   background:
     radial-gradient(circle at top left, rgb(245 158 11 / 0.12), transparent 58%), var(--bg-subtle);
 }
 
-[data-theme="dark"] .staff-shell .restaurant-selector {
+[data-theme="dark"] .staff-shell .restaurant-selector:not(.restaurant-selector--branded) {
   background:
     radial-gradient(circle at top left, rgb(245 158 11 / 0.14), transparent 58%), var(--bg-subtle);
 }
