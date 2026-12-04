@@ -29,7 +29,12 @@ const MenuFilters = ({
       {stickyRestaurant && (
         <div className="menu-filters__sticky-brand">
           <div className="menu-filters__sticky-identity">
-            <RestaurantMonogram name={stickyRestaurant.name} size="sm" />
+            <RestaurantMonogram
+              name={stickyRestaurant.name}
+              slug={stickyRestaurant.slug}
+              logoSrc={stickyRestaurant.logoSrc}
+              size="sm"
+            />
             <span className="menu-filters__sticky-name">{stickyRestaurant.name}</span>
             {stickyRestaurant.availableCount > 0 && (
               <span className="menu-filters__sticky-live">

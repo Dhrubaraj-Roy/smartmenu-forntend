@@ -1,14 +1,28 @@
 import { UtensilsCrossed } from "lucide-react";
 
+import RestaurantBannerBackdrop from "@/components/RestaurantBannerBackdrop";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
 import ThemeToggle from "@/components/ThemeToggle";
+import { getRestaurantBranding } from "@/helpers/restaurantBranding";
 import "./styles.css";
 
-const MenuHeader = ({ name, description, availableCount, totalCount, categoryCount }) => {
+const MenuHeader = ({
+  name,
+  slug = "",
+  description,
+  availableCount,
+  totalCount,
+  categoryCount,
+  restaurant = null,
+}) => {
   const isLive = availableCount > 0;
+  const branding = getRestaurantBranding(restaurant || { name, slug });
+  const hasBanner = Boolean(branding.bannerDesktop);
 
   return (
-    <header className="menu-header">
+    <header className={`menu-header ${hasBanner ? "menu-header--branded" : ""}`.trim()}>
+      {hasBanner && <RestaurantBannerBackdrop branding={branding} />}
+
       <div className="menu-header__eyebrow">
         <span className={`sm-badge ${isLive ? "sm-badge--success" : ""}`.trim()}>
           {isLive && <span className="menu-header__live-dot" aria-hidden="true" />}
@@ -19,7 +33,7 @@ const MenuHeader = ({ name, description, availableCount, totalCount, categoryCou
       </div>
 
       <div className="menu-header__brand">
-        <RestaurantMonogram name={name} size="lg" />
+        <RestaurantMonogram name={name} slug={slug} logoSrc={branding.logo} size="lg" />
         <div className="menu-header__brand-copy">
           <h1 className="menu-header__title">{name}</h1>
           {description && <p className="menu-header__description">{description}</p>}

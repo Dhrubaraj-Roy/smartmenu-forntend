@@ -228,10 +228,12 @@ const PublicMenuPage = () => {
         <div ref={headerSentinelRef}>
           <MenuHeader
             name={menu.name}
+            slug={menu.slug || slug}
             description={menu.description}
             availableCount={availableCount}
             totalCount={totalCount}
             categoryCount={allCategories.length}
+            restaurant={menu}
           />
         </div>
 
@@ -249,6 +251,8 @@ const PublicMenuPage = () => {
             isHeaderScrolledOut
               ? {
                   name: menu.name,
+                  slug: menu.slug || slug,
+                  logoSrc: menu.logo_url || menu.logo || null,
                   availableCount,
                   onScrollTop: handleScrollToTop,
                 }

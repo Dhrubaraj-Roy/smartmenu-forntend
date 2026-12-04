@@ -1,4 +1,6 @@
 .restaurant-selector {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -11,7 +13,21 @@
   border: 1px solid var(--border-subtle);
 }
 
+.restaurant-selector--branded {
+  min-height: 9.25rem;
+  padding: 1.25rem 1.375rem;
+  border-color: rgb(217 119 6 / 0.24);
+  box-shadow: 0 8px 24px -12px rgb(24 24 27 / 0.16);
+}
+
+[data-theme="dark"] .restaurant-selector--branded {
+  border-color: rgb(251 191 36 / 0.22);
+  box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.68);
+}
+
 .restaurant-selector__identity {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -94,15 +110,47 @@
 }
 
 .restaurant-selector__actions {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
 }
 
+.restaurant-selector--branded .restaurant-selector__slug,
+.restaurant-selector--branded .availability-header__preview-link,
+.restaurant-selector--branded .staff-menu-header__preview-link {
+  background-color: rgb(255 255 255 / 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.restaurant-selector--branded .sm-badge {
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="dark"] .restaurant-selector--branded .restaurant-selector__slug,
+[data-theme="dark"] .restaurant-selector--branded .availability-header__preview-link,
+[data-theme="dark"] .restaurant-selector--branded .staff-menu-header__preview-link {
+  background-color: rgb(24 24 27 / 0.86);
+  border-color: rgb(255 255 255 / 0.18);
+}
+
+@media (max-width: 640px) {
+  .restaurant-selector--branded {
+    min-height: 11.25rem;
+    align-content: space-between;
+    padding: 1rem 1.0625rem;
+  }
+}
+
 @media (max-width: 560px) {
   .restaurant-selector {
     padding: 0.75rem 0.875rem;
+  }
+
+  .restaurant-selector--branded {
+    padding: 1rem;
   }
 
   .restaurant-selector__single-name {
