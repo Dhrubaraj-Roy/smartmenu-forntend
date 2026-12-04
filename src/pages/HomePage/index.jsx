@@ -2,7 +2,6 @@ import { QrCode, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
-import { apiURL } from "@/helpers/env";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import "./styles.css";
 
@@ -25,11 +24,6 @@ const HomePage = () => {
           <QrCode size={16} aria-hidden="true" />
           <span>Preview Sample QR Route</span>
         </Link>
-      </div>
-
-      <div className="home-page__env">
-        <span className="home-page__env-label">API Base URL:</span>{" "}
-        <code>{apiURL || "Same-origin Vite /api proxy"}</code>
       </div>
     </BrandedCardLayout>
   );

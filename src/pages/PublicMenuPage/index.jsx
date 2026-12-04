@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/Button";
@@ -34,6 +34,8 @@ const PublicMenuPage = () => {
   const [searchInput, setSearchInput] = useState(urlSearch);
   const [activeView, setActiveView] = useState("available");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [isHeaderScrolledOut, setIsHeaderScrolledOut] = useState(false);
+  const headerSentinelRef = useRef(null);
   const debouncedSearch = useDebounce(searchInput, 250);
 
   useEffect(() => {
@@ -92,6 +94,26 @@ const PublicMenuPage = () => {
       document.title = previousTitle;
     };
   }, [menu?.name]);
+
+  useEffect(() => {
+    const target = headerSentinelRef.current;
+    if (!target || typeof window === "undefined" || !("IntersectionObserver" in window)) {
+      return undefined;
+    }
+
+    const observer = new window.IntersectionObserver(
+      ([entry]) => {
+        setIsHeaderScrolledOut(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0 }
+    );
+
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      setIsHeaderScrolledOut(false);
+    };
+  }, [slug, isLoading]);
 
   const availableCategories = useMemo(() => menu?.available_today || [], [menu]);
   const allCategories = useMemo(() => menu?.all_dishes || [], [menu]);
@@ -191,16 +213,22 @@ const PublicMenuPage = () => {
   const nothingMatchedAtAll = availableCategories.length === 0 && allCategories.length === 0;
   const isSearchMode = Boolean(urlSearch.trim());
 
+  const handleScrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <main className="public-menu-shell">
       <div className="public-menu-stack">
-        <MenuHeader
-          name={menu.name}
-          description={menu.description}
-          availableCount={availableCount}
-          totalCount={totalCount}
-          categoryCount={allCategories.length}
-        />
+        <div ref={headerSentinelRef}>
+          <MenuHeader
+            name={menu.name}
+            description={menu.description}
+            availableCount={availableCount}
+            totalCount={totalCount}
+            categoryCount={allCategories.length}
+          />
+        </div>
 
         <MenuFilters
           searchValue={searchInput}
@@ -212,6 +240,15 @@ const PublicMenuPage = () => {
           hasActiveFilters={hasActiveFilters}
           onClearFilters={handleClearFilters}
           isFetching={isFetching}
+          stickyRestaurant={
+            isHeaderScrolledOut
+              ? {
+                  name: menu.name,
+                  availableCount,
+                  onScrollTop: handleScrollToTop,
+                }
+              : null
+          }
         />
 
         {nothingMatchedAtAll ? (

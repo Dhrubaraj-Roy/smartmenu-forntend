@@ -2,7 +2,9 @@ import { ClipboardCheck, LogOut, UserCircle2, UtensilsCrossed } from "lucide-rea
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
+import RestaurantMonogram from "@/components/RestaurantMonogram";
 import ThemeToggle from "@/components/ThemeToggle";
+import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
 
@@ -15,6 +17,10 @@ const NAV_ITEMS = [
 const StaffLayout = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { activeRestaurant, searchParams } = useActiveStaffRestaurant();
+
+  const restaurantQuery = searchParams.get("restaurant");
+  const navSuffix = restaurantQuery ? `?restaurant=${encodeURIComponent(restaurantQuery)}` : "";
 
   const displayName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.username || "Staff";
@@ -34,13 +40,22 @@ const StaffLayout = ({ children }) => {
           <div className="staff-brand">
             <span className="staff-brand__title">Smart Menu</span>
             <span className="sm-badge sm-badge--success">Staff Portal</span>
+            {activeRestaurant && (
+              <div
+                className="staff-brand__restaurant"
+                aria-label={`Managing ${activeRestaurant.name}`}
+              >
+                <RestaurantMonogram name={activeRestaurant.name} size="sm" />
+                <span className="staff-brand__restaurant-name">{activeRestaurant.name}</span>
+              </div>
+            )}
           </div>
 
           <nav className="staff-nav" aria-label="Staff navigation">
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
-                to={to}
+                to={`${to}${navSuffix}`}
                 end={end}
                 className={({ isActive }) =>
                   isActive ? "staff-nav__link staff-nav__link--active" : "staff-nav__link"

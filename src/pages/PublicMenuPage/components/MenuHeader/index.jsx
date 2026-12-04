@@ -1,22 +1,11 @@
 import { UtensilsCrossed } from "lucide-react";
 
+import RestaurantMonogram from "@/components/RestaurantMonogram";
 import ThemeToggle from "@/components/ThemeToggle";
 import "./styles.css";
 
-function getRestaurantMonogram(name = "") {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) {
-    return "SM";
-  }
-  if (words.length === 1) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-  return `${words[0][0]}${words[1][0]}`.toUpperCase();
-}
-
 const MenuHeader = ({ name, description, availableCount, totalCount, categoryCount }) => {
   const isLive = availableCount > 0;
-  const monogram = getRestaurantMonogram(name);
 
   return (
     <header className="menu-header">
@@ -30,9 +19,7 @@ const MenuHeader = ({ name, description, availableCount, totalCount, categoryCou
       </div>
 
       <div className="menu-header__brand">
-        <div className="menu-header__logo" aria-hidden="true">
-          <span>{monogram}</span>
-        </div>
+        <RestaurantMonogram name={name} size="lg" />
         <div className="menu-header__brand-copy">
           <h1 className="menu-header__title">{name}</h1>
           {description && <p className="menu-header__description">{description}</p>}
