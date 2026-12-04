@@ -203,6 +203,7 @@ const DishesPanel = ({
   };
 
   const openCategoryModal = (category) => {
+    setIsAddOpen(false);
     setSelectedCategoryId(category.id);
     setModalSearch("");
     setIsModalAddOpen(false);
@@ -221,11 +222,7 @@ const DishesPanel = ({
 
   const hasListFilters = Boolean(categoryFilter || searchInput.trim());
   const showCategoryBoxes =
-    categories.length > 0 &&
-    items.length > 0 &&
-    !hasListFilters &&
-    !isAddOpen &&
-    viewMode === "boxes";
+    categories.length > 0 && items.length > 0 && !hasListFilters && viewMode === "boxes";
 
   const renderDishCard = (item) => (
     <DishManageCard

@@ -200,6 +200,66 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     expect(await within(dishesSection).findByText("Paneer Tikka")).toBeInTheDocument();
   });
 
+  it("keeps category boxes view when toggling Add dish and portals category modal outside sm-card", async () => {
+    const manyStartersItems = Array.from({ length: 7 }, (_, index) => ({
+      id: 900 + index,
+      restaurant: 1,
+      category: mockStaffCategories[0].id,
+      name: `Starter Dish ${index + 1}`,
+      price: "120.00",
+      dietary_type: "VEG",
+      display_order: index,
+      description: "",
+      is_available_today: true,
+      is_special: false,
+      is_active: true,
+    }));
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/items/", ({ request }) => {
+        const url = new URL(request.url);
+        return HttpResponse.json(filterStaffItems(manyStartersItems, url));
+      })
+    );
+
+    renderStaffMenu();
+
+    const dishesSection = await screen.findByRole("region", { name: "Dishes" });
+    const startersBox = await within(dishesSection).findByRole("button", {
+      name: /Open Starters/i,
+    });
+    expect(startersBox).toBeInTheDocument();
+
+    // Clicking Add dish in Boxes view opens the form without expanding the flat dish list below
+    fireEvent.click(within(dishesSection).getByRole("button", { name: /Add dish/i }));
+    expect(within(dishesSection).getByRole("heading", { name: "New Dish" })).toBeInTheDocument();
+    expect(
+      within(dishesSection).getByRole("button", { name: /Open Starters/i })
+    ).toBeInTheDocument();
+    expect(within(dishesSection).queryByText("Starter Dish 1")).not.toBeInTheDocument();
+
+    // Opening a category box closes the inline New Dish form and portals the dialog outside .sm-card
+    fireEvent.click(within(dishesSection).getByRole("button", { name: /Open Starters/i }));
+    expect(
+      within(dishesSection).queryByRole("heading", { name: "New Dish" })
+    ).not.toBeInTheDocument();
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dishesSection.contains(dialog)).toBe(false);
+    expect(dialog.closest(".sm-card")).toBeNull();
+    expect(dialog.closest(".staff-shell")).not.toBeNull();
+
+    // Filtering inside the modal keeps focus on the search input instead of jumping to close button
+    const modalSearchInput = within(dialog).getByRole("searchbox", {
+      name: /Filter dishes inside Starters/i,
+    });
+    modalSearchInput.focus();
+    fireEvent.change(modalSearchInput, { target: { value: "Starter Dish 2" } });
+    expect(document.activeElement).toBe(modalSearchInput);
+    expect(within(dialog).getByText("Starter Dish 2")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Starter Dish 1")).not.toBeInTheDocument();
+  });
+
   it("renders a printable QR card with live menu URL, optional table label, and print trigger", async () => {
     const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
 
