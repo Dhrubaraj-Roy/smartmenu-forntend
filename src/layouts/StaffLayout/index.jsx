@@ -1,4 +1,11 @@
-import { ClipboardCheck, ExternalLink, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
+import {
+  ClipboardCheck,
+  ExternalLink,
+  LogOut,
+  Store,
+  UserCircle2,
+  UtensilsCrossed,
+} from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
@@ -14,6 +21,7 @@ import "./styles.css";
 const NAV_ITEMS = [
   { to: "/staff", label: "Availability", icon: ClipboardCheck, end: true },
   { to: "/staff/menu", label: "Menu & QR", icon: UtensilsCrossed, end: false },
+  { to: "/staff/restaurant", label: "Restaurant", icon: Store, end: false },
   { to: "/staff/profile", label: "Profile", icon: UserCircle2, end: false },
 ];
 

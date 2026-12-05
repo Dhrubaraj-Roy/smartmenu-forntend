@@ -1,0 +1,138 @@
+.branding-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.branding-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+  gap: 1rem;
+}
+
+.branding-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+}
+
+.branding-slot__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.branding-slot__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.branding-slot__meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.branding-slot__preview {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px dashed var(--border-subtle);
+  background-color: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.branding-slot__preview--logo {
+  height: 9rem;
+}
+
+.branding-slot__preview--logo .branding-slot__img {
+  width: 6.5rem;
+  height: 6.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+}
+
+.branding-slot__preview--desktop,
+.branding-slot__preview--mobile {
+  height: 9rem;
+}
+
+.branding-slot__preview--desktop .branding-slot__img,
+.branding-slot__preview--mobile .branding-slot__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.branding-slot__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.branding-slot__description {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.branding-slot__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.branding-slot__progress-bar {
+  width: 100%;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-subtle);
+  overflow: hidden;
+}
+
+.branding-slot__progress-fill {
+  height: 100%;
+  background-color: var(--accent-text);
+  transition: width 150ms ease;
+}
+
+.branding-slot__progress-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.branding-slot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.branding-slot__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
