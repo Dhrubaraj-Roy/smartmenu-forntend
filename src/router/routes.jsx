@@ -6,6 +6,7 @@ import PublicMenuPage from "@/pages/PublicMenuPage";
 import StaffAvailabilityPage from "@/pages/StaffAvailabilityPage";
 import StaffMenuPage from "@/pages/StaffMenuPage";
 import StaffProfilePage from "@/pages/StaffProfilePage";
+import StaffRestaurantProfilePage from "@/pages/StaffRestaurantProfilePage";
 import SubscriptionContactPage from "@/pages/SubscriptionContactPage";
 import SubscriptionPage from "@/pages/SubscriptionPage";
 import PrivateRoute from "@/router/PrivateRoute";
@@ -53,6 +54,10 @@ export const routes = [
           {
             path: "menu",
             element: <StaffMenuPage />,
+          },
+          {
+            path: "restaurant",
+            element: <StaffRestaurantProfilePage />,
           },
           {
             path: "profile",

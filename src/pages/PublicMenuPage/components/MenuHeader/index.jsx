@@ -14,10 +14,11 @@ const MenuHeader = ({
   totalCount,
   categoryCount,
   restaurant = null,
+  showThemeToggle = true,
 }) => {
   const isLive = availableCount > 0;
   const branding = getRestaurantBranding(restaurant || { name, slug });
-  const hasBanner = Boolean(branding.bannerDesktop);
+  const hasBanner = Boolean(branding.bannerDesktop || branding.bannerMobile);
 
   return (
     <header className={`menu-header ${hasBanner ? "menu-header--branded" : ""}`.trim()}>
@@ -29,7 +30,7 @@ const MenuHeader = ({
           <UtensilsCrossed size={12} aria-hidden="true" className="menu-header__icon" />
           <span>{isLive ? "Live Kitchen Menu" : "Menu Preview"}</span>
         </span>
-        <ThemeToggle />
+        {showThemeToggle && <ThemeToggle />}
       </div>
 
       <div className="menu-header__brand">

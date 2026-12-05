@@ -17,7 +17,7 @@ const RestaurantSelector = ({
   const hasMultipleRestaurants = restaurants.length > 1;
   const isLive = Boolean(activeRestaurant.is_active);
   const branding = getRestaurantBranding(activeRestaurant);
-  const hasBanner = Boolean(branding.bannerDesktop);
+  const hasBanner = Boolean(branding.bannerDesktop || branding.bannerMobile);
 
   return (
     <div
