@@ -88,7 +88,9 @@ describe("MadeByBadge attribution across routes", () => {
   it("does not appear on the homepage", () => {
     renderRoute("/");
 
-    expect(screen.getByRole("heading", { name: "Live Restaurant Daily Menu" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Menus that update as fast as your kitchen." })
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Made by Dhruba" })).not.toBeInTheDocument();
   });
 

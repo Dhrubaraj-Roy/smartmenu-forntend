@@ -19,7 +19,9 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
       </AppContainer>
     );
 
-    expect(screen.getByRole("heading", { name: "Live Restaurant Daily Menu" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Menus that update as fast as your kitchen." })
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Staff Portal Sign In/i })).toHaveAttribute(
       "href",
       "/staff/login"
