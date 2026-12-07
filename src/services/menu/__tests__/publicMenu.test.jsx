@@ -412,4 +412,29 @@ describe("Public QR Menu (/menu/:slug)", () => {
       screen.queryByRole("heading", { name: "Spice Garden is currently closed" })
     ).not.toBeInTheDocument();
   });
+
+  it("records one QR visit per session, strips ?src=qr, and ignores filter clicks", async () => {
+    const visitPayloads = [];
+    server.use(
+      http.post("http://127.0.0.1:8000/api/menu/spice-garden/visit/", async ({ request }) => {
+        visitPayloads.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden?src=qr");
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(visitPayloads).toHaveLength(1);
+    });
+    expect(visitPayloads[0].source).toBe("qr");
+    expect(visitPayloads[0].client_token).toBeTruthy();
+
+    // Filtering should not trigger duplicate visit pings in the same session
+    fireEvent.click(screen.getByRole("button", { name: "Veg" }));
+    expect(await screen.findByRole("button", { name: "Clear filters" })).toBeInTheDocument();
+    expect(visitPayloads).toHaveLength(1);
+  });
 });

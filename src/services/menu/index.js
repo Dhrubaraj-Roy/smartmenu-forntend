@@ -27,6 +27,16 @@ export function fetchPublicMenu(slug, filters = {}, { signal } = {}) {
   });
 }
 
+export function recordPublicMenuVisit(slug, { source = "direct", clientToken = "" } = {}) {
+  return publicRequest(`/api/menu/${encodeURIComponent(slug)}/visit/`, {
+    method: "POST",
+    body: {
+      source,
+      client_token: clientToken,
+    },
+  });
+}
+
 export function fetchStaffRestaurants({ signal } = {}) {
   return staffRequest("/api/staff/restaurants/", { signal });
 }

@@ -19,6 +19,7 @@ const TableQrCard = ({ restaurant }) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const publicPath = `/menu/${restaurant.slug}`;
   const publicUrl = `${origin}${publicPath}`;
+  const qrUrl = `${publicUrl}?src=qr`;
 
   const handleCopyLink = async () => {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -77,7 +78,7 @@ const TableQrCard = ({ restaurant }) => {
 
         <div className="qr-tent-card__code" ref={qrWrapperRef}>
           <QRCodeSVG
-            value={publicUrl}
+            value={qrUrl}
             size={184}
             level="M"
             marginSize={2}

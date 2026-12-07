@@ -569,6 +569,16 @@ export const defaultHandlers = [
     const url = new URL(request.url);
     return HttpResponse.json(filterMenuPayload(source, url));
   }),
+
+  http.post("http://127.0.0.1:8000/api/menu/:slug/visit/", ({ params }) => {
+    if (!mockPublicMenuCatalog[params.slug]) {
+      return HttpResponse.json(
+        { detail: "No Restaurant matches the given query." },
+        { status: 404 }
+      );
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
 ];
 
 export const server = setupServer(...defaultHandlers);

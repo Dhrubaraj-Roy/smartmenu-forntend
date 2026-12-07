@@ -268,6 +268,7 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     const qrSection = await screen.findByRole("region", { name: "Printable Table QR Code" });
     expect(within(qrSection).getByTitle("QR code for Spice Garden menu")).toBeInTheDocument();
     expect(within(qrSection).getByText(/\/menu\/spice-garden$/)).toBeInTheDocument();
+    expect(qrSection.querySelector("svg")).toBeInTheDocument();
 
     fireEvent.change(within(qrSection).getByLabelText(/Table label/i), {
       target: { value: "Table 4" },

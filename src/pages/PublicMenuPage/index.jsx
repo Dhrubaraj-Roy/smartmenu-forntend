@@ -17,10 +17,43 @@ import MenuHeader from "@/pages/PublicMenuPage/components/MenuHeader";
 import MenuSkeleton from "@/pages/PublicMenuPage/components/MenuSkeleton";
 import SearchResultsView from "@/pages/PublicMenuPage/components/SearchResultsView";
 import SpecialsSpotlight from "@/pages/PublicMenuPage/components/SpecialsSpotlight";
-import { fetchPublicMenu } from "@/services/menu";
+import { fetchPublicMenu, recordPublicMenuVisit } from "@/services/menu";
 import "./styles.css";
 
 const VALID_DIETARY = new Set(Object.values(DIETARY_TYPES));
+const VISIT_TTL_MS = 30 * 60 * 1000;
+
+function getSessionVisitorToken() {
+  try {
+    const key = "sm_visitor_token";
+    let token = window.sessionStorage.getItem(key);
+    if (!token) {
+      token =
+        typeof window.crypto?.randomUUID === "function"
+          ? window.crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.sessionStorage.setItem(key, token);
+    }
+    return token;
+  } catch {
+    return "";
+  }
+}
+
+function shouldRecordSessionVisit(slug) {
+  try {
+    const key = `sm_visit:${slug}`;
+    const lastRecorded = Number(window.sessionStorage.getItem(key) || 0);
+    const now = Date.now();
+    if (lastRecorded && now - lastRecorded < VISIT_TTL_MS) {
+      return false;
+    }
+    window.sessionStorage.setItem(key, String(now));
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function countSectionItems(categories = []) {
   return categories.reduce((sum, category) => sum + (category.items?.length || 0), 0);
@@ -89,6 +122,36 @@ const PublicMenuPage = () => {
     refetchOnWindowFocus: true,
     refetchInterval: 30 * 1000,
   });
+
+  const rawSrc = searchParams.get("src") || "";
+  const visitSourceRef = useRef(rawSrc === "qr" ? "qr" : "direct");
+
+  useEffect(() => {
+    if (!menu?.slug) {
+      return;
+    }
+
+    const source = rawSrc === "qr" ? "qr" : visitSourceRef.current;
+    if (rawSrc) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("src");
+          return next;
+        },
+        { replace: true }
+      );
+    }
+
+    if (!shouldRecordSessionVisit(menu.slug)) {
+      return;
+    }
+
+    recordPublicMenuVisit(menu.slug, {
+      source,
+      clientToken: getSessionVisitorToken(),
+    }).catch(() => {});
+  }, [menu?.slug, rawSrc, setSearchParams]);
 
   useEffect(() => {
     if (!menu?.name) {
