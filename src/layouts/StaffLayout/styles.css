@@ -192,6 +192,23 @@
   white-space: nowrap;
 }
 
+.staff-brand__status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.staff-brand__status-dot--open {
+  background-color: #10b981;
+  box-shadow: 0 0 0 2px rgb(16 185 129 / 0.25);
+}
+
+.staff-brand__status-dot--closed {
+  background-color: var(--danger-accent);
+  box-shadow: 0 0 0 2px rgb(220 38 38 / 0.22);
+}
+
 .staff-nav {
   display: flex;
   flex-wrap: wrap;

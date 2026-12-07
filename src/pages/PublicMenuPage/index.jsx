@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { DoorClosed, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
@@ -85,6 +86,8 @@ const PublicMenuPage = () => {
     queryFn: ({ signal }) => fetchPublicMenu(slug, queryFilters, { signal }),
     enabled: Boolean(slug),
     placeholderData: (previousData) => previousData,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30 * 1000,
   });
 
   useEffect(() => {
@@ -101,7 +104,11 @@ const PublicMenuPage = () => {
 
   useEffect(() => {
     const target = headerSentinelRef.current;
-    if (!target || typeof window === "undefined" || !("IntersectionObserver" in window)) {
+    if (
+      !target ||
+      typeof window === "undefined" ||
+      typeof window.IntersectionObserver !== "function"
+    ) {
       return undefined;
     }
 
@@ -119,9 +126,11 @@ const PublicMenuPage = () => {
     };
   }, [slug, isLoading]);
 
+  const isRestaurantOpen = menu?.is_open ?? true;
   const availableCategories = useMemo(() => menu?.available_today || [], [menu]);
   const allCategories = useMemo(() => menu?.all_dishes || [], [menu]);
-  const activeCategories = activeView === "available" ? availableCategories : allCategories;
+  const activeCategories =
+    activeView === "available" ? (isRestaurantOpen ? availableCategories : []) : allCategories;
 
   const selectedCategory = useMemo(
     () => activeCategories.find((category) => category.id === selectedCategoryId) || null,
@@ -212,7 +221,7 @@ const PublicMenuPage = () => {
     );
   }
 
-  const availableCount = countSectionItems(availableCategories);
+  const availableCount = isRestaurantOpen ? countSectionItems(availableCategories) : 0;
   const totalCount = countSectionItems(allCategories);
   const nothingMatchedAtAll = availableCategories.length === 0 && allCategories.length === 0;
   const isSearchMode = Boolean(urlSearch.trim());
@@ -237,6 +246,40 @@ const PublicMenuPage = () => {
           />
         </div>
 
+        {!isRestaurantOpen && (
+          <section className="public-menu-closed-banner" role="status" aria-live="polite">
+            <div className="public-menu-closed-banner__copy">
+              <div className="public-menu-closed-banner__title-row">
+                <DoorClosed
+                  size={18}
+                  className="public-menu-closed-banner__icon"
+                  aria-hidden="true"
+                />
+                <h2 className="public-menu-closed-banner__title">
+                  {menu.name} is currently closed
+                </h2>
+              </div>
+              <p className="public-menu-closed-banner__subtitle">
+                We&apos;re not serving right now. You can still browse the full menu below and
+                refresh anytime to check when we reopen.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              className="public-menu-closed-banner__refresh"
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              <RefreshCw
+                size={14}
+                className={isFetching ? "public-menu-spin" : ""}
+                aria-hidden="true"
+              />
+              <span>{isFetching ? "Checking…" : "Refresh status"}</span>
+            </Button>
+          </section>
+        )}
+
         <MenuFilters
           searchValue={searchInput}
           onSearchChange={setSearchInput}
@@ -253,6 +296,7 @@ const PublicMenuPage = () => {
                   name: menu.name,
                   slug: menu.slug || slug,
                   logoSrc: menu.logo_url || menu.logo || null,
+                  isOpen: isRestaurantOpen,
                   availableCount,
                   onScrollTop: handleScrollToTop,
                 }
@@ -318,14 +362,18 @@ const PublicMenuPage = () => {
               {activeCategories.length === 0 ? (
                 <div className="sm-card public-menu-empty" aria-live="polite">
                   <h2 className="public-menu-empty__title">
-                    {hasActiveFilters
-                      ? "No dishes available today match these filters"
-                      : "Kitchen is currently closed for today"}
+                    {!isRestaurantOpen
+                      ? "Restaurant is currently closed"
+                      : hasActiveFilters
+                        ? "No dishes available today match these filters"
+                        : "No dishes marked available yet"}
                   </h2>
                   <p className="sm-card-subtitle">
-                    {hasActiveFilters
-                      ? "You can switch to All Dishes to inspect matching items on the full menu."
-                      : "No dishes are marked available today right now — browse the full menu instead."}
+                    {!isRestaurantOpen
+                      ? "Today's live service is paused while we are closed — browse the full menu instead."
+                      : hasActiveFilters
+                        ? "You can switch to All Dishes to inspect matching items on the full menu."
+                        : "No dishes are marked available today right now — browse the full menu instead."}
                   </p>
                   <Button
                     className="public-menu-empty__btn"

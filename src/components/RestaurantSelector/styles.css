@@ -66,6 +66,12 @@
   box-shadow: 0 0 0 3px rgb(5 150 105 / 0.22);
 }
 
+.restaurant-selector__closed-badge {
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+}
+
 .restaurant-selector__slug {
   font-family: var(--font-mono);
   font-size: 0.75rem;

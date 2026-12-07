@@ -327,4 +327,68 @@ describe("Staff Daily Availability Board (/staff)", () => {
       ).toHaveAttribute("aria-checked", "true");
     });
   });
+
+  it("toggles restaurant open and closed in one click with optimistic update and error rollback", async () => {
+    let statefulRestaurants = mockStaffRestaurants.map((entry) => ({ ...entry }));
+    let failNext = false;
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json(statefulRestaurants);
+      }),
+      http.patch(
+        "http://127.0.0.1:8000/api/staff/restaurants/:id/status/",
+        async ({ params, request }) => {
+          if (failNext) {
+            return HttpResponse.json({ detail: "Temporary error." }, { status: 500 });
+          }
+          const body = await request.json();
+          statefulRestaurants = statefulRestaurants.map((entry) =>
+            String(entry.id) === params.id ? { ...entry, is_open: body.is_open } : entry
+          );
+          return HttpResponse.json(
+            statefulRestaurants.find((entry) => String(entry.id) === params.id)
+          );
+        }
+      )
+    );
+
+    renderStaffAvailability("/staff?restaurant=1");
+
+    const statusSwitch = await screen.findByRole("switch", {
+      name: "Toggle Spice Garden open or closed",
+    });
+    expect(statusSwitch).toHaveAttribute("aria-checked", "true");
+    expect(statusSwitch).toHaveTextContent("Open");
+    expect(screen.getByText("Live QR menu")).toBeInTheDocument();
+
+    fireEvent.click(statusSwitch);
+
+    await waitFor(() => {
+      expect(statusSwitch).toHaveAttribute("aria-checked", "false");
+      expect(statusSwitch).toHaveTextContent("Closed");
+      expect(screen.getByText("Closed to customers")).toBeInTheDocument();
+    });
+
+    // Server error rolls back cleanly to Closed -> wait: next click tries to open & fails
+    failNext = true;
+    fireEvent.click(statusSwitch);
+
+    await waitFor(() => {
+      expect(statusSwitch).toHaveAttribute("aria-checked", "false");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /Could not update status for Spice Garden\./i
+      );
+    });
+
+    // Recover when server succeeds
+    failNext = false;
+    fireEvent.click(statusSwitch);
+
+    await waitFor(() => {
+      expect(statusSwitch).toHaveAttribute("aria-checked", "true");
+      expect(statusSwitch).toHaveTextContent("Open");
+      expect(screen.getByText("Live QR menu")).toBeInTheDocument();
+    });
+  });
 });

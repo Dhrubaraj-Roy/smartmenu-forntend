@@ -38,6 +38,14 @@ export function updateStaffRestaurant(restaurantId, payload) {
   });
 }
 
+export function toggleRestaurantStatus(restaurantId, isOpen) {
+  const body = typeof isOpen === "boolean" ? { is_open: isOpen } : {};
+  return staffRequest(`/api/staff/restaurants/${restaurantId}/status/`, {
+    method: "PATCH",
+    body,
+  });
+}
+
 export function requestBrandingUploadSignature(restaurantId, slot) {
   return staffRequest(`/api/staff/restaurants/${restaurantId}/branding/upload-signature/`, {
     method: "POST",

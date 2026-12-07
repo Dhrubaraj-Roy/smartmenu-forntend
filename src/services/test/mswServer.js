@@ -19,6 +19,7 @@ export const mockStaffRestaurants = [
     description: "Seasonal Indian plates cooked fresh daily.",
     currency: "INR",
     is_active: true,
+    is_open: true,
     logo_url: "",
     banner_desktop_url: "",
     banner_mobile_url: "",
@@ -33,6 +34,7 @@ export const mockStaffRestaurants = [
     description: "Open evenings only.",
     currency: "USD",
     is_active: true,
+    is_open: true,
     logo_url: "",
     banner_desktop_url: "",
     banner_mobile_url: "",
@@ -141,6 +143,8 @@ export const mockPublicMenuCatalog = {
     slug: "spice-garden",
     description: "Seasonal Indian plates cooked fresh daily.",
     currency: "INR",
+    is_open: true,
+    updated_at: "2026-12-01T10:00:00Z",
     categories: [
       {
         id: 1,
@@ -193,6 +197,8 @@ export const mockPublicMenuCatalog = {
     slug: "closed-cafe",
     description: "Open evenings only.",
     currency: "USD",
+    is_open: true,
+    updated_at: "2026-12-01T10:00:00Z",
     categories: [
       {
         id: 3,
@@ -307,6 +313,8 @@ function filterMenuPayload(source, url) {
     slug: source.slug,
     description: source.description,
     currency: source.currency,
+    is_open: source.is_open ?? true,
+    updated_at: source.updated_at ?? "2026-12-01T10:00:00Z",
     available_today: availableToday,
     all_dishes: allDishes,
   };
@@ -389,8 +397,30 @@ export const defaultHandlers = [
       description: body?.description ?? restaurant.description,
       currency: body?.currency ? String(body.currency).toUpperCase() : restaurant.currency,
       banner_alt: body?.banner_alt ?? restaurant.banner_alt,
+      is_open: typeof body?.is_open === "boolean" ? body.is_open : restaurant.is_open,
     });
   }),
+
+  http.patch(
+    "http://127.0.0.1:8000/api/staff/restaurants/:id/status/",
+    async ({ params, request }) => {
+      if (!isValidStaffAuth(request)) {
+        return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+      }
+      const restaurant = mockStaffRestaurants.find((entry) => String(entry.id) === params.id);
+      if (!restaurant) {
+        return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+      }
+      const body = await request.json().catch(() => ({}));
+      const nextIsOpen =
+        typeof body?.is_open === "boolean" ? body.is_open : !(restaurant.is_open ?? true);
+      return HttpResponse.json({
+        ...restaurant,
+        is_open: nextIsOpen,
+        updated_at: new Date().toISOString(),
+      });
+    }
+  ),
 
   http.post(
     "http://127.0.0.1:8000/api/staff/restaurants/:id/branding/upload-signature/",

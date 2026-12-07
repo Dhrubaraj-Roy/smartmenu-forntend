@@ -67,6 +67,17 @@ const StaffLayout = ({ children }) => {
                   size="sm"
                 />
                 <span className="staff-brand__restaurant-name">{activeRestaurant.name}</span>
+                <span
+                  className={`staff-brand__status-dot ${
+                    (activeRestaurant.is_open ?? true)
+                      ? "staff-brand__status-dot--open"
+                      : "staff-brand__status-dot--closed"
+                  }`}
+                  title={
+                    (activeRestaurant.is_open ?? true) ? "Open to customers" : "Closed to customers"
+                  }
+                  aria-hidden="true"
+                />
               </div>
             )}
           </div>

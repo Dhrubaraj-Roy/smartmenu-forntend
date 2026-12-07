@@ -334,4 +334,82 @@ describe("Public QR Menu (/menu/:slug)", () => {
       window.scrollTo = originalScrollTo;
     }
   });
+
+  it("shows closed banner and lets home customers browse full menu and refresh live open status", async () => {
+    let restaurantOpen = false;
+    server.use(
+      http.get("http://127.0.0.1:8000/api/menu/spice-garden/", () =>
+        HttpResponse.json({
+          name: "Spice Garden",
+          slug: "spice-garden",
+          description: "Seasonal Indian plates cooked fresh daily.",
+          currency: "INR",
+          is_open: restaurantOpen,
+          updated_at: "2026-12-07T08:00:00Z",
+          available_today: [
+            {
+              id: 1,
+              name: "Starters",
+              display_order: 0,
+              items: [
+                {
+                  id: 10,
+                  name: "Paneer Tikka",
+                  description: "Chargrilled cottage cheese with mint chutney.",
+                  price: "240.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: true,
+                  display_order: 0,
+                },
+              ],
+            },
+          ],
+          all_dishes: [
+            {
+              id: 1,
+              name: "Starters",
+              display_order: 0,
+              items: [
+                {
+                  id: 10,
+                  name: "Paneer Tikka",
+                  description: "Chargrilled cottage cheese with mint chutney.",
+                  price: "240.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: true,
+                  display_order: 0,
+                },
+              ],
+            },
+          ],
+        })
+      )
+    );
+
+    renderMenuRoute("/menu/spice-garden");
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+    expect(screen.getByText("Closed Now")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Spice Garden is currently closed" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Restaurant is currently closed" })
+    ).toBeInTheDocument();
+
+    // Customers from home can still browse All Dishes while closed
+    fireEvent.click(screen.getByRole("button", { name: /Browse All Dishes/i }));
+    expect(await screen.findByRole("button", { name: /Open Starters/i })).toBeInTheDocument();
+
+    // Restaurant reopens; clicking Refresh status updates the page live
+    restaurantOpen = true;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+
+    expect(await screen.findByText("Open Now · Live Menu")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Spice Garden is currently closed" })
+    ).not.toBeInTheDocument();
+  });
 });
