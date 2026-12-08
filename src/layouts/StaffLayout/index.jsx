@@ -14,6 +14,7 @@ import RestaurantMonogram from "@/components/RestaurantMonogram";
 import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import ThemeToggle from "@/components/ThemeToggle";
 import { shouldShowAttribution } from "@/helpers/restaurant";
+import { formatAppVersion } from "@/helpers/version";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
@@ -55,6 +56,12 @@ const StaffLayout = ({ children }) => {
           <div className="staff-brand">
             <span className="staff-brand__title">Smart Menu</span>
             <span className="sm-badge sm-badge--success">Staff Portal</span>
+            <span
+              className="staff-brand__version"
+              title={`Smart Menu ${formatAppVersion({ includeCommit: true })}`}
+            >
+              {formatAppVersion()}
+            </span>
             {activeRestaurant && (
               <div
                 className="staff-brand__restaurant"
@@ -67,6 +74,17 @@ const StaffLayout = ({ children }) => {
                   size="sm"
                 />
                 <span className="staff-brand__restaurant-name">{activeRestaurant.name}</span>
+                <span
+                  className={`staff-brand__status-dot ${
+                    (activeRestaurant.is_open ?? true)
+                      ? "staff-brand__status-dot--open"
+                      : "staff-brand__status-dot--closed"
+                  }`}
+                  title={
+                    (activeRestaurant.is_open ?? true) ? "Open to customers" : "Closed to customers"
+                  }
+                  aria-hidden="true"
+                />
               </div>
             )}
           </div>

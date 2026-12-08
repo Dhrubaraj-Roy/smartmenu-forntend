@@ -1,16 +1,20 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
 
 import Button from "@/components/Button";
 import CategoryVisual from "@/components/CategoryVisual";
 import Input from "@/components/Input";
+import PlanLimitNotice from "@/components/PlanLimitNotice";
 import { getCategoryVisual } from "@/helpers/categoryVisuals";
+import { getPlanLimitNotice } from "@/helpers/restaurant";
 import "./styles.css";
 
 const CategoriesPanel = ({
+  restaurant = null,
   categories,
   categoryLimit = null,
+  visibleCategoryIds = null,
+  planEnded = false,
   itemCountByCategory,
   onCreateCategory,
   onUpdateCategory,
@@ -19,9 +23,13 @@ const CategoriesPanel = ({
   isUpdating,
   isDeleting,
 }) => {
-  const location = useLocation();
   const hasCategoryLimit = typeof categoryLimit === "number" && categoryLimit > 0;
   const isAtCategoryLimit = hasCategoryLimit && categories.length >= categoryLimit;
+  const limitNotice = getPlanLimitNotice(restaurant, {
+    categoryCount: categories.length,
+    context: "categories",
+    isEnded: planEnded ? true : undefined,
+  });
 
   const [newName, setNewName] = useState("");
   const [newOrder, setNewOrder] = useState("0");
@@ -39,7 +47,9 @@ const CategoriesPanel = ({
     event.preventDefault();
     if (isAtCategoryLimit) {
       setCreateErrors({
-        form: `Free plan allows up to ${categoryLimit} categories. Upgrade your plan for unlimited categories.`,
+        form:
+          limitNotice?.message ||
+          `Free plan limit reached (${categoryLimit} of ${categoryLimit} categories). Subscribe to a Pro Plan to add more categories.`,
       });
       return;
     }
@@ -119,9 +129,7 @@ const CategoriesPanel = ({
             Organize your menu sections and display order. Deleting a category removes its dishes.
           </p>
         </div>
-        <span
-          className={`sm-badge ${isAtCategoryLimit ? "categories-panel__limit-badge" : ""}`.trim()}
-        >
+        <span className={`sm-badge ${isAtCategoryLimit ? "sm-limit-badge" : ""}`.trim()}>
           {hasCategoryLimit
             ? `${categories.length} / ${categoryLimit} used`
             : `${categories.length} total`}
@@ -150,19 +158,11 @@ const CategoriesPanel = ({
             error={createErrors.display_order}
           />
         </div>
-        {isAtCategoryLimit && (
-          <div className="categories-panel__limit-notice" role="status">
-            <span>
-              Free plan limit reached ({categoryLimit} of {categoryLimit} categories).
-            </span>{" "}
-            <Link
-              to="/subscription"
-              state={{ from: `${location.pathname}${location.search}` }}
-              className="sm-text-link"
-            >
-              Upgrade for unlimited categories
-            </Link>
-          </div>
+        {(isAtCategoryLimit || limitNotice) && (
+          <PlanLimitNotice
+            notice={limitNotice}
+            fallbackMessage={`Free plan limit reached (${categoryLimit} of ${categoryLimit} categories). Subscribe to a Pro Plan to add more categories.`}
+          />
         )}
         {createErrors.form && (
           <div className="sm-alert-error" role="alert">
@@ -189,10 +189,16 @@ const CategoriesPanel = ({
         </p>
       ) : (
         <ul className="categories-list">
-          {categories.map((category) => {
+          {categories.map((category, categoryIndex) => {
             const isEditing = editingId === category.id;
             const isConfirmingDelete = confirmDeleteId === category.id;
             const dishCount = itemCountByCategory.get(category.id) || 0;
+            const isHiddenOnFree =
+              hasCategoryLimit &&
+              categories.length > categoryLimit &&
+              (visibleCategoryIds && visibleCategoryIds.size > 0
+                ? !visibleCategoryIds.has(category.id) && category.is_active
+                : categoryIndex >= categoryLimit);
 
             return (
               <li key={category.id} className="category-item">
@@ -255,6 +261,9 @@ const CategoriesPanel = ({
                         >
                           {category.is_active ? "Active" : "No active dishes"}
                         </span>
+                        {isHiddenOnFree && (
+                          <span className="sm-badge sm-limit-badge">Hidden on Free Plan</span>
+                        )}
                       </div>
                     </div>
 

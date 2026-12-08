@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Sparkles, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import "@/components/Button/styles.css";
+import NfcComboBanner from "@/components/NfcComboBanner";
 import { resolveSubscriptionBackTarget, SUBSCRIPTION_PLANS } from "@/constants/subscriptionPlans";
 import { formatCompactPrice } from "@/helpers/formatCurrency";
 import useAuth from "@/hooks/useAuth";
@@ -43,8 +44,8 @@ const SubscriptionPage = () => {
           Simple Pricing for Your Restaurant
         </h1>
         <p className="sm-card-subtitle subscription-page__subtitle">
-          Start free with live QR menus, or upgrade to customize your restaurant branding, upload
-          images, and remove the attribution tag.
+          Start with a <strong>30-day free Pro Plan trial</strong>, or stay on our Free Plan
+          forever—upgrade anytime for custom restaurant branding and white-label menus.
         </p>
       </header>
 
@@ -139,6 +140,8 @@ const SubscriptionPage = () => {
           );
         })}
       </section>
+
+      <NfcComboBanner contactHref={`${contactBase}?nfc=1`} linkState={location.state} />
     </BrandedCardLayout>
   );
 };

@@ -208,4 +208,21 @@ describe("Staff Restaurant Profile & Cloudinary Branding (/staff/restaurant)", (
       ).not.toBeInTheDocument();
     });
   });
+
+  it("locks branding uploads with an upgrade notice when the restaurant is on the Free plan", async () => {
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([
+          { ...mockStaffRestaurants[0], subscription_tier: "free", can_customize_branding: false },
+        ]);
+      })
+    );
+
+    renderRestaurantProfile();
+
+    expect(
+      await screen.findByRole("link", { name: /Upgrade to upload branding/i })
+    ).toHaveAttribute("href", "/subscription");
+    expect(screen.getByLabelText("Upload Restaurant Logo")).toBeDisabled();
+  });
 });

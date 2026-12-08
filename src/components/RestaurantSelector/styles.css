@@ -66,18 +66,10 @@
   box-shadow: 0 0 0 3px rgb(5 150 105 / 0.22);
 }
 
-.restaurant-selector__slug {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  padding: 0.125rem 0.5rem;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.restaurant-selector__closed-badge {
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
 }
 
 .restaurant-selector__select {
@@ -118,7 +110,6 @@
   gap: 0.625rem;
 }
 
-.restaurant-selector--branded .restaurant-selector__slug,
 .restaurant-selector--branded .availability-header__preview-link,
 .restaurant-selector--branded .staff-menu-header__preview-link {
   background-color: rgb(255 255 255 / 0.88);
@@ -129,7 +120,6 @@
   backdrop-filter: blur(8px);
 }
 
-[data-theme="dark"] .restaurant-selector--branded .restaurant-selector__slug,
 [data-theme="dark"] .restaurant-selector--branded .availability-header__preview-link,
 [data-theme="dark"] .restaurant-selector--branded .staff-menu-header__preview-link {
   background-color: rgb(24 24 27 / 0.86);

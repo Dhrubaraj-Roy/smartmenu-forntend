@@ -36,10 +36,17 @@ const MenuFilters = ({
               size="sm"
             />
             <span className="menu-filters__sticky-name">{stickyRestaurant.name}</span>
-            {stickyRestaurant.availableCount > 0 && (
+            {stickyRestaurant.isOpen === false ? (
+              <span className="menu-filters__sticky-closed">Closed</span>
+            ) : stickyRestaurant.availableCount > 0 ? (
               <span className="menu-filters__sticky-live">
                 <span className="menu-filters__sticky-live-dot" aria-hidden="true" />
                 {stickyRestaurant.availableCount} live
+              </span>
+            ) : (
+              <span className="menu-filters__sticky-live">
+                <span className="menu-filters__sticky-live-dot" aria-hidden="true" />
+                Open
               </span>
             )}
           </div>

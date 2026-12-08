@@ -2,11 +2,17 @@ import { ArrowUpRight, Check, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
+import NfcComboBanner from "@/components/NfcComboBanner";
 import { SUBSCRIPTION_PLANS } from "@/constants/subscriptionPlans";
 import { formatCompactPrice } from "@/helpers/formatCurrency";
 import "./styles.css";
 
-const PricingSection = ({ selectedPlanId, onSelectPlan }) => {
+const PricingSection = ({
+  selectedPlanId,
+  onSelectPlan,
+  includeNfcTag = false,
+  onSelectNfc = null,
+}) => {
   return (
     <section id="pricing" className="landing-section" aria-labelledby="landing-pricing-heading">
       <div className="landing-section__head">
@@ -15,8 +21,8 @@ const PricingSection = ({ selectedPlanId, onSelectPlan }) => {
           Simple plans built for real kitchens
         </h2>
         <p className="landing-section__subtitle">
-          Start free with live daily QR menus. Upgrade anytime for custom restaurant branding,
-          custom dish photography, and white-label menus.
+          Start with a <strong>30-day free Pro Plan trial</strong> or stay on the Free Plan
+          forever—custom restaurant branding and white-label menus included in Pro.
         </p>
       </div>
 
@@ -110,6 +116,8 @@ const PricingSection = ({ selectedPlanId, onSelectPlan }) => {
           );
         })}
       </div>
+
+      <NfcComboBanner isSelected={includeNfcTag} onRequestNfc={onSelectNfc} />
     </section>
   );
 };

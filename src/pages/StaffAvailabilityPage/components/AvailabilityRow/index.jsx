@@ -9,6 +9,7 @@ const AvailabilityRow = ({
   currency,
   isSelected,
   isUpdating,
+  isHiddenOnFreePlan = false,
   onToggleSelect,
   onToggleAvailability,
 }) => {
@@ -43,6 +44,9 @@ const AvailabilityRow = ({
             </span>
           )}
           {!item.is_active && <span className="availability-row__inactive-tag">Archived</span>}
+          {isHiddenOnFreePlan && (
+            <span className="sm-badge sm-limit-badge">Hidden on Free Plan</span>
+          )}
         </div>
 
         {item.description && <p className="availability-row__desc">{item.description}</p>}
@@ -56,10 +60,10 @@ const AvailabilityRow = ({
           aria-label={switchLabel}
           disabled={isUpdating}
           onClick={() => onToggleAvailability(item)}
-          className={`availability-switch ${item.is_available_today ? "availability-switch--on" : "availability-switch--off"}`}
+          className={`availability-switch ${item.is_available_today ? "availability-switch--on sm-switch--on" : "availability-switch--off"}`}
         >
-          <span className="availability-switch__track" aria-hidden="true">
-            <span className="availability-switch__thumb" />
+          <span className="sm-switch__track" aria-hidden="true">
+            <span className="sm-switch__thumb" />
           </span>
           <span className="availability-switch__text">
             {item.is_available_today ? "Available" : "Unavailable"}

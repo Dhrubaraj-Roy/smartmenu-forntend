@@ -11,15 +11,15 @@
 
 A quick overview:
 
-| Engineering Pillar                        | How It Is Implemented in This Repo                                                                                                                                                                                                 | Primary Evidence                                                                                          |
-| :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| **Resilient Auth & Token Lifecycle**      | Single-flight JWT refresh deduplication prevents concurrent `401` refresh races; failed requests auto-retry once after refresh and trigger global session cleanup + cache eviction on expiry.                                      | [client.js](src/services/client.js), [AuthProvider.jsx](src/context/AuthProvider.jsx)                     |
-| **Optimistic UI with Atomic Rollback**    | Single-item and bulk daily availability toggles update TanStack Query caches optimistically (`onMutate`), snapshot prior state, revert atomically on error (`onError`), and revalidate both staff and public caches (`onSettled`). | [StaffAvailabilityPage](src/pages/StaffAvailabilityPage/index.jsx)                                        |
-| **Fault Isolation & Error Normalization** | Top-level React `ErrorBoundary` catches render crashes with one-click recovery; `ApiError` normalizes DRF `detail`, `non_field_errors`, field-level validation maps, and offline network failures (`status: 0`).                   | [ErrorBoundary](src/components/ErrorBoundary/index.jsx), [errorHandlers.js](src/helpers/errorHandlers.js) |
-| **Automated CI Quality Gates**            | Every push and pull request runs a 4-stage GitHub Actions pipeline: Prettier formatting check, ESLint (`react-hooks` + `react-refresh`), Vitest + MSW integration suite, and production Vite bundle build.                         | [ci.yml](.github/workflows/ci.yml)                                                                        |
-| **Mock-Free-Backend Integration Tests**   | **52 tests across 11 test files** run against real HTTP client logic intercepted by Mock Service Worker (`msw`), covering auth/refresh, route guards, QR filters, optimistic rollbacks, and modal portals.                         | [mswServer.js](src/services/test/mswServer.js), [vitest.config.js](vitest.config.js)                      |
-| **Accessible, Tokenized Design System**   | Semantic CSS custom properties (`data-theme` light/dark persistence), `createPortal` modals with `Escape` handling, scroll locking, focus management, `aria-modal` / `aria-busy` landmarks, and debounced URL-synced search.       | [tokens.css](src/themes/tokens.css), [CategoryModalShell](src/components/CategoryModalShell/index.jsx)    |
-| **Edge & Cloud Deployment Ready**         | Pre-configured SPA routing for both **Cloudflare Workers Static Assets** (`wrangler.jsonc`) and **Vercel** (`vercel.json`), with environment-aware API resolution and local `/api` dev proxy.                                      | [wrangler.jsonc](wrangler.jsonc), [vercel.json](vercel.json), [env.js](src/helpers/env.js)                |
+| Engineering Pillar                        | How It Is Implemented in This Repo                                                                                                                                                                                                           | Primary Evidence                                                                                          |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| **Resilient Auth & Token Lifecycle**      | Single-flight JWT refresh deduplication prevents concurrent `401` refresh races; failed requests auto-retry once after refresh and trigger global session cleanup + cache eviction on expiry.                                                | [client.js](src/services/client.js), [AuthProvider.jsx](src/context/AuthProvider.jsx)                     |
+| **Optimistic UI with Atomic Rollback**    | Single-item and bulk daily availability toggles update TanStack Query caches optimistically (`onMutate`), snapshot prior state, revert atomically on error (`onError`), and revalidate both staff and public caches (`onSettled`).           | [StaffAvailabilityPage](src/pages/StaffAvailabilityPage/index.jsx)                                        |
+| **Fault Isolation & Error Normalization** | Top-level React `ErrorBoundary` catches render crashes with one-click recovery; `ApiError` normalizes DRF `detail`, `non_field_errors`, field-level validation maps, and offline network failures (`status: 0`).                             | [ErrorBoundary](src/components/ErrorBoundary/index.jsx), [errorHandlers.js](src/helpers/errorHandlers.js) |
+| **Automated CI Quality Gates**            | Every push and pull request runs a 4-stage GitHub Actions pipeline: Prettier formatting check, ESLint (`react-hooks` + `react-refresh`), Vitest + MSW integration suite, and production Vite bundle build.                                   | [ci.yml](.github/workflows/ci.yml)                                                                        |
+| **Mock-Free-Backend Integration Tests**   | **59 tests across 13 test files** run against real HTTP client logic intercepted by Mock Service Worker (`msw`), covering auth/refresh, route guards, QR filters, optimistic rollbacks, open/close tracking, visit pings, and modal portals. | [mswServer.js](src/services/test/mswServer.js), [vitest.config.js](vitest.config.js)                      |
+| **Accessible, Tokenized Design System**   | Semantic CSS custom properties (`data-theme` light/dark persistence), `createPortal` modals with `Escape` handling, scroll locking, focus management, `aria-modal` / `aria-busy` landmarks, and debounced URL-synced search.                 | [tokens.css](src/themes/tokens.css), [CategoryModalShell](src/components/CategoryModalShell/index.jsx)    |
+| **Edge & Cloud Deployment Ready**         | Pre-configured SPA routing for both **Cloudflare Workers Static Assets** (`wrangler.jsonc`) and **Vercel** (`vercel.json`), with environment-aware API resolution and local `/api` dev proxy.                                                | [wrangler.jsonc](wrangler.jsonc), [vercel.json](vercel.json), [env.js](src/helpers/env.js)                |
 
 ---
 
@@ -72,6 +72,7 @@ Smart Menu solves this with two focused web experiences in one application:
 - `/staff/login` — Staff authentication using username or email (accounts provisioned in Django Admin)
 - `/staff` — Daily Availability Board (multi-restaurant switcher, optimistic `is_available_today` toggles, bulk updates)
 - `/staff/menu` — Category & dish CRUD + printable table QR code generator
+- `/staff/restaurant` — Restaurant description, currency, and Cloudinary logo/banner branding
 - `/staff/profile` — Staff contact details and password update
 
 ---
@@ -80,10 +81,11 @@ Smart Menu solves this with two focused web experiences in one application:
 
 Connects to the Django REST API repository ([Smart-menu-backend](https://github.com/Dhrubaraj-Roy/Smart-menu-backend)):
 
-- **Public QR Menu (`AllowAny`):** `GET /api/menu/<slug>/` (`?dietary_type=VEG|NON_VEG|VEGAN|EGG`, `?is_special=true|false`, `?search=...`)
+- **Public QR Menu (`AllowAny`):** `GET /api/menu/<slug>/` (`?dietary_type=VEG|NON_VEG|VEGAN|EGG`, `?is_special=true|false`, `?search=...`) and `POST /api/menu/<slug>/visit/` (`qr` vs `direct` session tracking)
 - **Staff Auth (Bearer JWT):** `POST /api/auth/login/`, `POST /api/auth/refresh/`, `GET, PATCH /api/auth/me/`, `POST /api/auth/change-password/`
 - **Staff Portal (`/api/staff/`):**
-  - `GET /api/staff/restaurants/` — Assigned restaurants (read-only)
+  - `GET, PATCH /api/staff/restaurants/` and `PATCH /api/staff/restaurants/{id}/status/` — Assigned restaurant profile & one-click open/close toggle
+  - `POST, PATCH, DELETE /api/staff/restaurants/{id}/branding/...` — Signed Cloudinary logo & banner uploads
   - `/api/staff/categories/` & `/api/staff/items/` — Scoped CRUD + filters (`Category.is_active` derived dynamically from active dishes)
   - `PATCH /api/staff/items/{id}/availability/` & `POST /api/staff/items/bulk-availability/` — Single and bulk daily availability toggles
 
@@ -103,7 +105,7 @@ Run the full CI verification suite locally:
 ```bash
 npm run format:check   # Prettier style check
 npm run lint           # ESLint static analysis
-npm run test           # Vitest + RTL + MSW integration suite (11 files, 52 tests)
+npm run test           # Vitest + RTL + MSW integration suite (13 files, 59 tests)
 npm run build          # Production Vite bundle -> dist/
 ```
 
@@ -132,3 +134,5 @@ npm run build          # Production Vite bundle -> dist/
 - [x] **Milestone 5:** Staff Portal — Category/Dish CRUD, staff profile settings & printable table QR codes
 - [x] **Milestone 6:** Automated tests (Vitest + RTL + MSW), accessibility polish & production deployment config
 - [x] **Milestone 7:** Visual category boxes, category modal drilldown & Cloudflare Workers deploy support
+- [x] **Milestone 8:** Restaurant profile & Cloudinary branding, one-click open/close toggle & live customer closed tracking
+- [x] **Milestone 9:** QR source tagging (`?src=qr`) & session-guarded public menu visit tracking

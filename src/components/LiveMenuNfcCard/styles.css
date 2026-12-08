@@ -1,0 +1,7 @@
+.live-nfc-card__disc-wrap {
+  margin-top: 1rem;
+}
+
+.live-table-card--compact .live-nfc-card__disc-wrap {
+  margin-top: 0.875rem;
+}

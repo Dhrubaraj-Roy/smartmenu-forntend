@@ -35,8 +35,11 @@
 
 .hero-showcase__tabs {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
   padding: 0.2rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   gap: 0.15rem;
@@ -45,13 +48,13 @@
 .hero-showcase__tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.325rem 0.7rem;
+  gap: 0.3rem;
+  padding: 0.3rem 0.56rem;
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.725rem;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -118,11 +121,19 @@
   color: var(--text-primary);
 }
 
+.hero-showcase__tap-scan {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  flex-shrink: 0;
+}
+
 .hero-showcase__qr-mini {
-  padding: 0.3rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  position: relative;
+  padding: 0.375rem;
+  border-radius: 0.625rem;
   background-color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgb(15 23 42 / 0.14);
   line-height: 0;
   flex-shrink: 0;
 }
@@ -156,6 +167,28 @@
   background-color: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--accent-text);
+}
+
+.hero-showcase__live-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.125rem 0.25rem;
+}
+
+.hero-showcase__live-label-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+}
+
+.hero-showcase__live-label-sub {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .hero-showcase__list {
@@ -298,6 +331,35 @@
   gap: 0.4rem;
   font-size: 0.75rem;
   color: var(--text-secondary);
+}
+
+.hero-showcase__hint-link {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hero-showcase__hint-link:hover {
+  text-decoration: underline;
+}
+
+.hero-nfc-steps {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.hero-nfc-steps strong {
+  color: var(--text-primary);
 }
 
 @media (max-width: 560px) {

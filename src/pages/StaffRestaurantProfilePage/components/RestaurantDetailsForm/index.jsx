@@ -30,7 +30,7 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
     if (CURRENCY_OPTIONS.some((option) => option.code === current)) {
       return CURRENCY_OPTIONS;
     }
-    return [{ code: current, label: `${current} — Custom ISO Code` }, ...CURRENCY_OPTIONS];
+    return [{ code: current, label: `${current} — Custom currency` }, ...CURRENCY_OPTIONS];
   }, [restaurant?.currency]);
 
   const handleSubmit = async (event) => {
@@ -69,7 +69,8 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
           Restaurant Details
         </h2>
         <p className="sm-card-subtitle">
-          Update the description, menu currency, and banner accessibility text shown to customers.
+          Update the restaurant description, menu currency, and banner description shown to
+          customers.
         </p>
       </div>
 
@@ -79,14 +80,14 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
           <dd>{restaurant.name}</dd>
         </div>
         <div>
-          <dt>Public QR path</dt>
+          <dt>Customer menu link</dt>
           <dd>
             <code>/menu/{restaurant.slug}</code>
           </dd>
         </div>
       </dl>
       <p className="restaurant-readonly-note">
-        Restaurant name and QR URL are locked here so printed table QR codes continue working.
+        Restaurant name and menu link are locked here so printed table QR cards continue working.
       </p>
 
       {successMessage && (

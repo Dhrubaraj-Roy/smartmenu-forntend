@@ -1,0 +1,78 @@
+name: Production Release
+
+on:
+  push:
+    branches:
+      - production
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: "!startsWith(github.event.head_commit.message, 'chore(release):') && !contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify quality gates
+        run: |
+          npm run format:check
+          npm run lint
+          npm run test
+
+      - name: Compute and apply SemVer bump
+        id: bump
+        run: node scripts/bump-version.mjs
+
+      - name: Build production bundle with release version
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_APP_COMMIT: ${{ github.sha }}
+        run: npm run build
+
+      - name: Commit bumped package version and tag release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "${{ steps.bump.outputs.bumped }}" = "true" ]; then
+            git add package.json package-lock.json
+            git commit -m "chore(release): ${{ steps.bump.outputs.tag }}"
+            git push origin HEAD:production
+          fi
+
+          if ! git rev-parse -q --verify "refs/tags/${{ steps.bump.outputs.tag }}" >/dev/null; then
+            git tag -a "${{ steps.bump.outputs.tag }}" -m "Release ${{ steps.bump.outputs.tag }}"
+            git push origin "${{ steps.bump.outputs.tag }}"
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "${{ steps.bump.outputs.tag }}" >/dev/null 2>&1; then
+            gh release create "${{ steps.bump.outputs.tag }}" \
+              --title "${{ steps.bump.outputs.tag }}" \
+              --generate-notes
+          fi
+
+      - name: Deploy production bundle to Cloudflare Workers (optional)
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy

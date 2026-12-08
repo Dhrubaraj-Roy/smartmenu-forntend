@@ -2,6 +2,8 @@ import { ImagePlus, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
 import Button from "@/components/Button";
+import PlanLimitNotice from "@/components/PlanLimitNotice";
+import { getPlanLimitNotice } from "@/helpers/restaurant";
 import {
   commitRestaurantBranding,
   removeRestaurantBranding,
@@ -42,7 +44,7 @@ const BRANDING_SLOTS = [
     urlField: "banner_mobile_url",
     title: "Mobile Banner",
     recommended: "Optional mobile crop (up to 900px wide)",
-    description: "Used below 640px viewport width; automatically falls back to Desktop Banner.",
+    description: "Used on mobile phone screens; automatically uses Desktop Banner if left empty.",
     previewClass: "branding-slot__preview--mobile",
   },
 ];
@@ -65,7 +67,13 @@ function validateImageFile(file) {
   return "";
 }
 
-const BrandingSlotCard = ({ slot, restaurant, onRestaurantUpdated, onStatusChange }) => {
+const BrandingSlotCard = ({
+  slot,
+  restaurant,
+  canCustomizeBranding = true,
+  onRestaurantUpdated,
+  onStatusChange,
+}) => {
   const inputRef = useRef(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -218,10 +226,14 @@ const BrandingSlotCard = ({ slot, restaurant, onRestaurantUpdated, onStatusChang
           accept="image/jpeg,image/png,image/webp,image/avif"
           className="branding-slot__file-input"
           aria-label={`Upload ${slot.title}`}
-          disabled={isBusy}
+          disabled={isBusy || !canCustomizeBranding}
           onChange={handleFileSelected}
         />
-        <Button variant="secondary" disabled={isBusy} onClick={() => inputRef.current?.click()}>
+        <Button
+          variant="secondary"
+          disabled={isBusy || !canCustomizeBranding}
+          onClick={() => inputRef.current?.click()}
+        >
           <Upload size={15} aria-hidden="true" />
           <span>{savedUrl ? "Replace" : "Upload"}</span>
         </Button>
@@ -244,6 +256,10 @@ const BrandingSlotCard = ({ slot, restaurant, onRestaurantUpdated, onStatusChang
 
 const BrandingAssetsPanel = ({ restaurant, onRestaurantUpdated }) => {
   const [statusMessage, setStatusMessage] = useState("");
+  const canCustomizeBranding = restaurant?.can_customize_branding !== false;
+  const brandingNotice = !canCustomizeBranding
+    ? getPlanLimitNotice(restaurant, { context: "branding" })
+    : null;
 
   return (
     <section className="sm-card branding-panel" aria-labelledby="restaurant-branding-heading">
@@ -252,10 +268,18 @@ const BrandingAssetsPanel = ({ restaurant, onRestaurantUpdated }) => {
           Logo &amp; Banners
         </h2>
         <p className="sm-card-subtitle">
-          Upload your restaurant logo and responsive banners to Cloudinary. Images are optimized
-          automatically for fast mobile QR loading (JPG, PNG, WebP, or AVIF, max 5 MB).
+          Upload your restaurant logo and banners. Images are automatically resized and optimized
+          for fast mobile QR loading (JPG, PNG, WebP, or AVIF, max 5 MB).
         </p>
       </div>
+
+      {!canCustomizeBranding && (
+        <PlanLimitNotice
+          notice={brandingNotice}
+          fallbackMessage="You're on the Free Plan. Subscribe to a Pro Plan (or try 30 days free) to upload custom logos and banners."
+          ctaLabel="Upgrade to upload branding"
+        />
+      )}
 
       {statusMessage && (
         <div className="sm-alert-success" role="status">
@@ -269,6 +293,7 @@ const BrandingAssetsPanel = ({ restaurant, onRestaurantUpdated }) => {
             key={`${restaurant.id}-${slot.key}`}
             slot={slot}
             restaurant={restaurant}
+            canCustomizeBranding={canCustomizeBranding}
             onRestaurantUpdated={onRestaurantUpdated}
             onStatusChange={setStatusMessage}
           />

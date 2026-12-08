@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   tokenStorage.clearTokens();
+  window.sessionStorage.clear();
   window.localStorage.removeItem("smartmenu_theme");
   delete document.documentElement.dataset.theme;
 });

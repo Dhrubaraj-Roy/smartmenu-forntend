@@ -334,4 +334,176 @@ describe("Public QR Menu (/menu/:slug)", () => {
       window.scrollTo = originalScrollTo;
     }
   });
+
+  it("shows closed banner and lets home customers browse full menu and refresh live open status", async () => {
+    let restaurantOpen = false;
+    server.use(
+      http.get("http://127.0.0.1:8000/api/menu/spice-garden/", () =>
+        HttpResponse.json({
+          name: "Spice Garden",
+          slug: "spice-garden",
+          description: "Seasonal Indian plates cooked fresh daily.",
+          currency: "INR",
+          is_open: restaurantOpen,
+          updated_at: "2026-12-07T08:00:00Z",
+          available_today: [
+            {
+              id: 1,
+              name: "Starters",
+              display_order: 0,
+              items: [
+                {
+                  id: 10,
+                  name: "Paneer Tikka",
+                  description: "Chargrilled cottage cheese with mint chutney.",
+                  price: "240.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: true,
+                  display_order: 0,
+                },
+              ],
+            },
+          ],
+          all_dishes: [
+            {
+              id: 1,
+              name: "Starters",
+              display_order: 0,
+              items: [
+                {
+                  id: 10,
+                  name: "Paneer Tikka",
+                  description: "Chargrilled cottage cheese with mint chutney.",
+                  price: "240.00",
+                  dietary_type: "VEG",
+                  is_available_today: true,
+                  is_special: true,
+                  display_order: 0,
+                },
+              ],
+            },
+          ],
+        })
+      )
+    );
+
+    renderMenuRoute("/menu/spice-garden");
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+    expect(screen.getByText("Closed Now")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Spice Garden is currently closed" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Restaurant is currently closed" })
+    ).toBeInTheDocument();
+
+    // Customers from home can still browse All Dishes while closed
+    fireEvent.click(screen.getByRole("button", { name: /Browse All Dishes/i }));
+    expect(await screen.findByRole("button", { name: /Open Starters/i })).toBeInTheDocument();
+
+    // Restaurant reopens; clicking Refresh status updates the page live
+    restaurantOpen = true;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+
+    expect(await screen.findByText("Open Now · Live Menu")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Spice Garden is currently closed" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("records one QR visit per session, strips ?src=qr, and ignores filter clicks", async () => {
+    const visitPayloads = [];
+    server.use(
+      http.post("http://127.0.0.1:8000/api/menu/spice-garden/visit/", async ({ request }) => {
+        visitPayloads.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden?src=qr");
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(visitPayloads).toHaveLength(1);
+    });
+    expect(visitPayloads[0].source).toBe("qr");
+    expect(visitPayloads[0].client_token).toBeTruthy();
+
+    // Filtering should not trigger duplicate visit pings in the same session
+    fireEvent.click(screen.getByRole("button", { name: "Veg" }));
+    expect(await screen.findByRole("button", { name: "Clear filters" })).toBeInTheDocument();
+    expect(visitPayloads).toHaveLength(1);
+  });
+
+  it("records an NFC visit when opened with ?src=nfc", async () => {
+    const visitPayloads = [];
+    server.use(
+      http.post("http://127.0.0.1:8000/api/menu/spice-garden/visit/", async ({ request }) => {
+        visitPayloads.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden?src=nfc");
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(visitPayloads).toHaveLength(1);
+    });
+    expect(visitPayloads[0].source).toBe("nfc");
+    expect(visitPayloads[0].client_token).toBeTruthy();
+  });
+
+  it("refetches immediately on window focus even within 30s when dish availability changes", async () => {
+    let chowmeinAvailable = true;
+    server.use(
+      http.get("http://127.0.0.1:8000/api/menu/spice-garden/", () => {
+        const chowmeinItem = {
+          id: 99,
+          name: "Veg Chowmein",
+          description: "Wok tossed noodles.",
+          price: "140.00",
+          dietary_type: "VEG",
+          is_available_today: chowmeinAvailable,
+          is_special: false,
+          display_order: 0,
+        };
+        return HttpResponse.json({
+          name: "Spice Garden",
+          slug: "spice-garden",
+          description: "Fresh plates daily.",
+          currency: "INR",
+          is_open: true,
+          available_today: chowmeinAvailable
+            ? [{ id: 1, name: "Noodles", display_order: 0, items: [chowmeinItem] }]
+            : [],
+          all_dishes: [{ id: 1, name: "Noodles", display_order: 0, items: [chowmeinItem] }],
+        });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden");
+
+    const noodlesBox = await screen.findByRole("button", { name: /Open Noodles/i });
+    fireEvent.click(noodlesBox);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Veg Chowmein")).toBeInTheDocument();
+
+    // Staff mark Veg Chowmein unavailable; customer switches back to the tab within 30s
+    chowmeinAvailable = false;
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "No dishes marked available yet" })
+      ).toBeInTheDocument();
+    });
+  });
 });

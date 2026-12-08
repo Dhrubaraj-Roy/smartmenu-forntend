@@ -1,8 +1,13 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
-import { fetchStaffRestaurants, menuQueryKeys } from "@/services/menu";
+import {
+  buildLiveSyncQueryOptions,
+  fetchStaffRestaurants,
+  menuQueryKeys,
+  STAFF_MENU_POLL_INTERVAL_MS,
+} from "@/services/menu";
 
 /**
  * Resolves the staff user's assigned restaurants and the currently selected restaurant
@@ -10,10 +15,12 @@ import { fetchStaffRestaurants, menuQueryKeys } from "@/services/menu";
  */
 export function useActiveStaffRestaurant() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const isMutating = useIsMutating() > 0;
 
   const restaurantsQuery = useQuery({
     queryKey: menuQueryKeys.staffRestaurants(),
     queryFn: ({ signal }) => fetchStaffRestaurants({ signal }),
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
   });
 
   const restaurants = useMemo(() => restaurantsQuery.data ?? [], [restaurantsQuery.data]);

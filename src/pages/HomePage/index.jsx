@@ -1,9 +1,9 @@
 import {
   Palette,
-  Printer,
   QrCode,
   ShieldCheck,
   SlidersHorizontal,
+  SmartphoneNfc,
   UserPlus,
   Zap,
 } from "lucide-react";
@@ -12,8 +12,10 @@ import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import { formatAppVersion } from "@/helpers/version";
 import ContactSection from "./components/ContactSection";
 import HeroShowcase from "./components/HeroShowcase";
+import NfcSection from "./components/NfcSection";
 import PricingSection from "./components/PricingSection";
 import "./styles.css";
 
@@ -31,10 +33,10 @@ const FEATURES = [
       "Kitchen or floor staff flip sold-out items on or off in seconds, individually or in bulk, from any phone or laptop.",
   },
   {
-    icon: Printer,
-    title: "Printable Table QR Cards",
+    icon: SmartphoneNfc,
+    title: "Tap-to-Open NFC Table Tags",
     description:
-      "Generate crisp QR codes straight from the Staff Portal so every table stays synced—ready for your custom domain anytime.",
+      "Add pre-programmed NFC tags at just ₹50/tag so guests tap their phone to open your menu with no camera or app needed. Contact us to order NFC tags.",
   },
   {
     icon: Palette,
@@ -53,9 +55,9 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "02",
-    title: "Add dishes & print QR",
+    title: "Add dishes, QR & NFC tags",
     description:
-      "Sign in to your Staff Portal to organize categories, tag dietary preferences, and print table QR cards.",
+      "Sign in to your Staff Portal to organize categories, print table QR cards, or contact us to add ₹50 NFC tags for instant tap-to-open tables.",
   },
   {
     step: "03",
@@ -67,13 +69,23 @@ const WORKFLOW_STEPS = [
 
 const HomePage = () => {
   const [selectedPlanId, setSelectedPlanId] = useState("yearly");
+  const [includeNfcTag, setIncludeNfcTag] = useState(false);
 
-  const handleSelectPlanForInquiry = (planId) => {
-    setSelectedPlanId(planId);
+  const scrollToContact = () => {
     const contactEl = document.getElementById("contact");
     if (contactEl && typeof contactEl.scrollIntoView === "function") {
       contactEl.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+  };
+
+  const handleSelectPlanForInquiry = (planId) => {
+    setSelectedPlanId(planId);
+    scrollToContact();
+  };
+
+  const handleSelectNfcForInquiry = () => {
+    setIncludeNfcTag(true);
+    scrollToContact();
   };
 
   return (
@@ -97,6 +109,9 @@ const HomePage = () => {
             </a>
             <a href="#how-it-works" className="landing-nav__link">
               How it works
+            </a>
+            <a href="#nfc" className="landing-nav__link">
+              NFC Tags
             </a>
             <a href="#pricing" className="landing-nav__link">
               Pricing
@@ -122,18 +137,29 @@ const HomePage = () => {
         <section className="landing-hero" aria-labelledby="landing-hero-heading">
           <div className="landing-hero__copy">
             <span className="landing-hero__pill">
+              <span className="landing-hero__pill-dot" aria-hidden="true" />
               <SlidersHorizontal size={13} aria-hidden="true" />
-              <span>Live QR Menu Platform · Built for Restaurants</span>
+              <span>Show Dishes Available Right Now · QR &amp; NFC</span>
             </span>
 
             <h1 id="landing-hero-heading" className="landing-hero__title">
               Menus that update as fast as your kitchen.
             </h1>
 
+            <div className="landing-hero__goal">
+              <Zap size={15} className="landing-hero__goal-icon" aria-hidden="true" />
+              <span>
+                Core Promise: Show guests <strong>only what&apos;s cooking right now</strong> — hide
+                sold-out dishes in 1 tap.
+              </span>
+            </div>
+
             <p className="landing-hero__subtitle">
-              Customers scan a table QR code to open <code>/menu/&lt;slug&gt;</code> and see dishes
-              available right now—no app installs, no zooming PDFs. Restaurant staff sign in from
-              any phone to toggle daily availability in seconds.
+              Customers scan a table QR code or tap an NFC tag to open your restaurant&apos;s live
+              menu link and see{" "}
+              <strong className="landing-hero__highlight">dishes available right now</strong>—no app
+              installs, no zooming PDFs. Restaurant staff sign in from any phone to toggle
+              availability and open or close service in seconds.
             </p>
 
             <div className="landing-hero__actions">
@@ -147,14 +173,14 @@ const HomePage = () => {
               </Link>
               <Link to="/menu/demo-restaurant" className="sm-btn sm-btn--outline">
                 <QrCode size={16} aria-hidden="true" />
-                <span>Preview Sample QR Route</span>
+                <span>Preview Demo Live Menu</span>
               </Link>
             </div>
 
             <ul className="landing-hero__meta" aria-label="Platform highlights">
               <li>Zero app install for guests</li>
+              <li>QR + NFC tag combo at ₹50/tag</li>
               <li>Free starter plan included</li>
-              <li>Instant WhatsApp &amp; email onboarding</li>
             </ul>
           </div>
 
@@ -215,9 +241,21 @@ const HomePage = () => {
           </ol>
         </section>
 
-        <PricingSection selectedPlanId={selectedPlanId} onSelectPlan={handleSelectPlanForInquiry} />
+        <NfcSection isSelected={includeNfcTag} onSelectNfc={handleSelectNfcForInquiry} />
 
-        <ContactSection selectedPlanId={selectedPlanId} onSelectPlan={setSelectedPlanId} />
+        <PricingSection
+          selectedPlanId={selectedPlanId}
+          onSelectPlan={handleSelectPlanForInquiry}
+          includeNfcTag={includeNfcTag}
+          onSelectNfc={handleSelectNfcForInquiry}
+        />
+
+        <ContactSection
+          selectedPlanId={selectedPlanId}
+          onSelectPlan={setSelectedPlanId}
+          includeNfcTag={includeNfcTag}
+          onToggleNfcTag={() => setIncludeNfcTag((prev) => !prev)}
+        />
       </main>
 
       <footer className="landing-footer">
@@ -232,6 +270,9 @@ const HomePage = () => {
           <div className="landing-footer__links">
             <a href="#features" className="landing-footer__link">
               Features
+            </a>
+            <a href="#nfc" className="landing-footer__link">
+              NFC Tags
             </a>
             <a href="#pricing" className="landing-footer__link">
               Pricing
@@ -250,7 +291,15 @@ const HomePage = () => {
             </Link>
           </div>
 
-          <span className="landing-footer__credit">Built by Dhruba</span>
+          <div className="landing-footer__meta">
+            <span className="landing-footer__credit">Built by Dhruba</span>
+            <span
+              className="landing-footer__version"
+              title={`Smart Menu ${formatAppVersion({ includeCommit: true })}`}
+            >
+              {formatAppVersion()}
+            </span>
+          </div>
         </div>
       </footer>
     </div>

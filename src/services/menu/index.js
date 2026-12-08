@@ -1,5 +1,17 @@
 import { publicRequest, staffRequest } from "@/services/client";
 
+export const PUBLIC_MENU_POLL_INTERVAL_MS = 10 * 1000;
+export const STAFF_MENU_POLL_INTERVAL_MS = 15 * 1000;
+
+export function buildLiveSyncQueryOptions(pollIntervalMs, { paused = false } = {}) {
+  return {
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: paused ? false : pollIntervalMs,
+  };
+}
+
 export const menuQueryKeys = {
   publicMenu: (slug, filters) => ["public-menu", slug, filters],
   staffRestaurants: () => ["staff", "restaurants"],
@@ -27,6 +39,16 @@ export function fetchPublicMenu(slug, filters = {}, { signal } = {}) {
   });
 }
 
+export function recordPublicMenuVisit(slug, { source = "direct", clientToken = "" } = {}) {
+  return publicRequest(`/api/menu/${encodeURIComponent(slug)}/visit/`, {
+    method: "POST",
+    body: {
+      source,
+      client_token: clientToken,
+    },
+  });
+}
+
 export function fetchStaffRestaurants({ signal } = {}) {
   return staffRequest("/api/staff/restaurants/", { signal });
 }
@@ -35,6 +57,14 @@ export function updateStaffRestaurant(restaurantId, payload) {
   return staffRequest(`/api/staff/restaurants/${restaurantId}/`, {
     method: "PATCH",
     body: payload,
+  });
+}
+
+export function toggleRestaurantStatus(restaurantId, isOpen) {
+  const body = typeof isOpen === "boolean" ? { is_open: isOpen } : {};
+  return staffRequest(`/api/staff/restaurants/${restaurantId}/status/`, {
+    method: "PATCH",
+    body,
   });
 }
 
