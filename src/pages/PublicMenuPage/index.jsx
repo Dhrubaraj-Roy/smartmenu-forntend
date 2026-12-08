@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { DoorClosed, RefreshCw } from "lucide-react";
+import { DoorClosed } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
@@ -332,23 +332,10 @@ const PublicMenuPage = () => {
                 </h2>
               </div>
               <p className="public-menu-closed-banner__subtitle">
-                We&apos;re not serving right now. You can still browse the full menu below and
-                refresh anytime to check when we reopen.
+                We&apos;re not serving right now. You can still browse the full menu below — this
+                page updates automatically when we reopen.
               </p>
             </div>
-            <Button
-              variant="outline"
-              className="public-menu-closed-banner__refresh"
-              onClick={() => refetch()}
-              disabled={isFetching}
-            >
-              <RefreshCw
-                size={14}
-                className={isFetching ? "public-menu-spin" : ""}
-                aria-hidden="true"
-              />
-              <span>{isFetching ? "Checking…" : "Refresh status"}</span>
-            </Button>
           </section>
         )}
 

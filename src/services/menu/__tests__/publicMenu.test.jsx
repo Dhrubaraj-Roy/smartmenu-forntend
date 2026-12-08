@@ -398,14 +398,17 @@ describe("Public QR Menu (/menu/:slug)", () => {
     expect(
       screen.getByRole("heading", { name: "Restaurant is currently closed" })
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Refresh status/i })).not.toBeInTheDocument();
 
     // Customers from home can still browse All Dishes while closed
     fireEvent.click(screen.getByRole("button", { name: /Browse All Dishes/i }));
     expect(await screen.findByRole("button", { name: /Open Starters/i })).toBeInTheDocument();
 
-    // Restaurant reopens; clicking Refresh status updates the page live
+    // Restaurant reopens; returning to the tab updates the page automatically
     restaurantOpen = true;
-    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
 
     expect(await screen.findByText("Open Now · Live Menu")).toBeInTheDocument();
     expect(
