@@ -123,3 +123,47 @@
   display: flex;
   justify-content: center;
 }
+
+.public-menu-closed-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem 1rem;
+  padding: 0.9375rem 1.125rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  box-shadow: var(--shadow-card);
+}
+
+.public-menu-closed-banner__copy {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.public-menu-closed-banner__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.public-menu-closed-banner__icon {
+  flex-shrink: 0;
+}
+
+.public-menu-closed-banner__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--danger-text);
+}
+
+.public-menu-closed-banner__subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--danger-text);
+  opacity: 0.92;
+}

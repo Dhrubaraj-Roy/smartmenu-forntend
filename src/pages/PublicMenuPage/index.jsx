@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { DoorClosed } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
@@ -16,10 +17,48 @@ import MenuHeader from "@/pages/PublicMenuPage/components/MenuHeader";
 import MenuSkeleton from "@/pages/PublicMenuPage/components/MenuSkeleton";
 import SearchResultsView from "@/pages/PublicMenuPage/components/SearchResultsView";
 import SpecialsSpotlight from "@/pages/PublicMenuPage/components/SpecialsSpotlight";
-import { fetchPublicMenu } from "@/services/menu";
+import {
+  buildLiveSyncQueryOptions,
+  fetchPublicMenu,
+  PUBLIC_MENU_POLL_INTERVAL_MS,
+  recordPublicMenuVisit,
+} from "@/services/menu";
 import "./styles.css";
 
 const VALID_DIETARY = new Set(Object.values(DIETARY_TYPES));
+const VISIT_TTL_MS = 30 * 60 * 1000;
+
+function getSessionVisitorToken() {
+  try {
+    const key = "sm_visitor_token";
+    let token = window.sessionStorage.getItem(key);
+    if (!token) {
+      token =
+        typeof window.crypto?.randomUUID === "function"
+          ? window.crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.sessionStorage.setItem(key, token);
+    }
+    return token;
+  } catch {
+    return "";
+  }
+}
+
+function shouldRecordSessionVisit(slug) {
+  try {
+    const key = `sm_visit:${slug}`;
+    const lastRecorded = Number(window.sessionStorage.getItem(key) || 0);
+    const now = Date.now();
+    if (lastRecorded && now - lastRecorded < VISIT_TTL_MS) {
+      return false;
+    }
+    window.sessionStorage.setItem(key, String(now));
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function countSectionItems(categories = []) {
   return categories.reduce((sum, category) => sum + (category.items?.length || 0), 0);
@@ -85,7 +124,39 @@ const PublicMenuPage = () => {
     queryFn: ({ signal }) => fetchPublicMenu(slug, queryFilters, { signal }),
     enabled: Boolean(slug),
     placeholderData: (previousData) => previousData,
+    ...buildLiveSyncQueryOptions(PUBLIC_MENU_POLL_INTERVAL_MS),
   });
+
+  const rawSrc = searchParams.get("src") || "";
+  const resolvedTableSource = rawSrc === "qr" || rawSrc === "nfc" ? rawSrc : "";
+  const visitSourceRef = useRef(resolvedTableSource || "direct");
+
+  useEffect(() => {
+    if (!menu?.slug) {
+      return;
+    }
+
+    const source = resolvedTableSource || visitSourceRef.current;
+    if (rawSrc) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("src");
+          return next;
+        },
+        { replace: true }
+      );
+    }
+
+    if (!shouldRecordSessionVisit(menu.slug)) {
+      return;
+    }
+
+    recordPublicMenuVisit(menu.slug, {
+      source,
+      clientToken: getSessionVisitorToken(),
+    }).catch(() => {});
+  }, [menu?.slug, rawSrc, resolvedTableSource, setSearchParams]);
 
   useEffect(() => {
     if (!menu?.name) {
@@ -101,7 +172,11 @@ const PublicMenuPage = () => {
 
   useEffect(() => {
     const target = headerSentinelRef.current;
-    if (!target || typeof window === "undefined" || !("IntersectionObserver" in window)) {
+    if (
+      !target ||
+      typeof window === "undefined" ||
+      typeof window.IntersectionObserver !== "function"
+    ) {
       return undefined;
     }
 
@@ -119,9 +194,15 @@ const PublicMenuPage = () => {
     };
   }, [slug, isLoading]);
 
+  const isRestaurantOpen = menu?.is_open ?? true;
   const availableCategories = useMemo(() => menu?.available_today || [], [menu]);
   const allCategories = useMemo(() => menu?.all_dishes || [], [menu]);
-  const activeCategories = activeView === "available" ? availableCategories : allCategories;
+  const activeCategories = useMemo(() => {
+    if (activeView === "available") {
+      return isRestaurantOpen ? availableCategories : [];
+    }
+    return allCategories;
+  }, [activeView, allCategories, availableCategories, isRestaurantOpen]);
 
   const selectedCategory = useMemo(
     () => activeCategories.find((category) => category.id === selectedCategoryId) || null,
@@ -212,7 +293,7 @@ const PublicMenuPage = () => {
     );
   }
 
-  const availableCount = countSectionItems(availableCategories);
+  const availableCount = isRestaurantOpen ? countSectionItems(availableCategories) : 0;
   const totalCount = countSectionItems(allCategories);
   const nothingMatchedAtAll = availableCategories.length === 0 && allCategories.length === 0;
   const isSearchMode = Boolean(urlSearch.trim());
@@ -237,6 +318,27 @@ const PublicMenuPage = () => {
           />
         </div>
 
+        {!isRestaurantOpen && (
+          <section className="public-menu-closed-banner" role="status" aria-live="polite">
+            <div className="public-menu-closed-banner__copy">
+              <div className="public-menu-closed-banner__title-row">
+                <DoorClosed
+                  size={18}
+                  className="public-menu-closed-banner__icon"
+                  aria-hidden="true"
+                />
+                <h2 className="public-menu-closed-banner__title">
+                  {menu.name} is currently closed
+                </h2>
+              </div>
+              <p className="public-menu-closed-banner__subtitle">
+                We&apos;re not serving right now. You can still browse the full menu below — this
+                page updates automatically when we reopen.
+              </p>
+            </div>
+          </section>
+        )}
+
         <MenuFilters
           searchValue={searchInput}
           onSearchChange={setSearchInput}
@@ -253,6 +355,7 @@ const PublicMenuPage = () => {
                   name: menu.name,
                   slug: menu.slug || slug,
                   logoSrc: menu.logo_url || menu.logo || null,
+                  isOpen: isRestaurantOpen,
                   availableCount,
                   onScrollTop: handleScrollToTop,
                 }
@@ -318,14 +421,18 @@ const PublicMenuPage = () => {
               {activeCategories.length === 0 ? (
                 <div className="sm-card public-menu-empty" aria-live="polite">
                   <h2 className="public-menu-empty__title">
-                    {hasActiveFilters
-                      ? "No dishes available today match these filters"
-                      : "Kitchen is currently closed for today"}
+                    {!isRestaurantOpen
+                      ? "Restaurant is currently closed"
+                      : hasActiveFilters
+                        ? "No dishes available today match these filters"
+                        : "No dishes marked available yet"}
                   </h2>
                   <p className="sm-card-subtitle">
-                    {hasActiveFilters
-                      ? "You can switch to All Dishes to inspect matching items on the full menu."
-                      : "No dishes are marked available today right now — browse the full menu instead."}
+                    {!isRestaurantOpen
+                      ? "Today's live service is paused while we are closed — browse the full menu instead."
+                      : hasActiveFilters
+                        ? "You can switch to All Dishes to inspect matching items on the full menu."
+                        : "No dishes are marked available today right now — browse the full menu instead."}
                   </p>
                   <Button
                     className="public-menu-empty__btn"

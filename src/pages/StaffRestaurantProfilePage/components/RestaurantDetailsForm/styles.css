@@ -1,0 +1,61 @@
+.restaurant-details-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.restaurant-section__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.restaurant-readonly-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.restaurant-readonly-grid dt {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.restaurant-readonly-grid dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.restaurant-readonly-note {
+  margin: -0.375rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.restaurant-details-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.restaurant-details-form__textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+  line-height: 1.5;
+}
+
+.restaurant-details-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}

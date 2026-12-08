@@ -1,4 +1,4 @@
-import { UtensilsCrossed } from "lucide-react";
+import { DoorClosed, UtensilsCrossed } from "lucide-react";
 
 import RestaurantBannerBackdrop from "@/components/RestaurantBannerBackdrop";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
@@ -14,22 +14,34 @@ const MenuHeader = ({
   totalCount,
   categoryCount,
   restaurant = null,
+  showThemeToggle = true,
 }) => {
-  const isLive = availableCount > 0;
+  const isRestaurantOpen = restaurant?.is_open ?? true;
   const branding = getRestaurantBranding(restaurant || { name, slug });
-  const hasBanner = Boolean(branding.bannerDesktop);
+  const hasBanner = Boolean(branding.bannerDesktop || branding.bannerMobile);
 
   return (
-    <header className={`menu-header ${hasBanner ? "menu-header--branded" : ""}`.trim()}>
+    <header
+      className={`menu-header ${hasBanner ? "menu-header--branded" : ""} ${
+        !isRestaurantOpen ? "menu-header--closed" : ""
+      }`.trim()}
+    >
       {hasBanner && <RestaurantBannerBackdrop branding={branding} />}
 
       <div className="menu-header__eyebrow">
-        <span className={`sm-badge ${isLive ? "sm-badge--success" : ""}`.trim()}>
-          {isLive && <span className="menu-header__live-dot" aria-hidden="true" />}
-          <UtensilsCrossed size={12} aria-hidden="true" className="menu-header__icon" />
-          <span>{isLive ? "Live Kitchen Menu" : "Menu Preview"}</span>
-        </span>
-        <ThemeToggle />
+        {isRestaurantOpen ? (
+          <span className="sm-badge sm-badge--success">
+            <span className="menu-header__live-dot" aria-hidden="true" />
+            <UtensilsCrossed size={12} aria-hidden="true" className="menu-header__icon" />
+            <span>{availableCount > 0 ? "Open Now · Live Menu" : "Open Now"}</span>
+          </span>
+        ) : (
+          <span className="sm-badge menu-header__badge--closed">
+            <DoorClosed size={12} aria-hidden="true" className="menu-header__icon" />
+            <span>Closed Now</span>
+          </span>
+        )}
+        {showThemeToggle && <ThemeToggle />}
       </div>
 
       <div className="menu-header__brand">
@@ -41,9 +53,15 @@ const MenuHeader = ({
       </div>
 
       <div className="menu-header__stats">
-        <span className="menu-header__stat-pill">
-          <strong>{availableCount}</strong> available today
-        </span>
+        {isRestaurantOpen ? (
+          <span className="menu-header__stat-pill">
+            <strong>{availableCount}</strong> available today
+          </span>
+        ) : (
+          <span className="menu-header__stat-pill menu-header__stat-pill--closed">
+            <strong>Closed</strong> for service
+          </span>
+        )}
         {typeof categoryCount === "number" && (
           <span className="menu-header__stat-pill">
             <strong>{categoryCount}</strong> {categoryCount === 1 ? "category" : "categories"}

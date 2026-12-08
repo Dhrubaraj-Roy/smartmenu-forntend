@@ -1,13 +1,25 @@
-import { Check, Copy, Download, ExternalLink, Printer } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  MessageCircle,
+  Printer,
+  SmartphoneNfc,
+} from "lucide-react";
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import Button from "@/components/Button";
 import Input from "@/components/Input";
+import LiveMenuQrCard from "@/components/LiveMenuQrCard";
+import NfcTagVisual from "@/components/NfcTagVisual";
+import { buildNfcTagInquiryUrl } from "@/constants/subscriptionPlans";
+import { buildQrCardSvg } from "@/helpers/qrCardExport";
 import "./styles.css";
 
 const TableQrCard = ({ restaurant }) => {
+  const location = useLocation();
   const qrWrapperRef = useRef(null);
   const [tableLabel, setTableLabel] = useState("");
   const [copied, setCopied] = useState(false);
@@ -19,6 +31,7 @@ const TableQrCard = ({ restaurant }) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const publicPath = `/menu/${restaurant.slug}`;
   const publicUrl = `${origin}${publicPath}`;
+  const qrUrl = `${publicUrl}?src=qr`;
 
   const handleCopyLink = async () => {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
@@ -34,8 +47,16 @@ const TableQrCard = ({ restaurant }) => {
       return;
     }
 
-    const serializer = new XMLSerializer();
-    const svgMarkup = serializer.serializeToString(svgEl);
+    const svgMarkup = buildQrCardSvg({
+      qrSvgElement: svgEl,
+      restaurantName: restaurant.name,
+      tableLabel,
+      displayUrl: publicUrl,
+    });
+    if (!svgMarkup) {
+      return;
+    }
+
     const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
 
@@ -71,23 +92,14 @@ const TableQrCard = ({ restaurant }) => {
         />
       </div>
 
-      <div className="qr-tent-card" aria-label={`QR card for ${restaurant.name}`}>
-        <div className="qr-tent-card__brand">{restaurant.name}</div>
-        {tableLabel.trim() && <div className="qr-tent-card__table">{tableLabel.trim()}</div>}
-
-        <div className="qr-tent-card__code" ref={qrWrapperRef}>
-          <QRCodeSVG
-            value={publicUrl}
-            size={184}
-            level="M"
-            marginSize={2}
-            title={`QR code for ${restaurant.name} menu`}
-          />
-        </div>
-
-        <p className="qr-tent-card__cta">Scan to view today&apos;s live menu</p>
-        <p className="qr-tent-card__url">{publicUrl}</p>
-      </div>
+      <LiveMenuQrCard
+        restaurantName={restaurant.name}
+        qrValue={qrUrl}
+        displayUrl={publicUrl}
+        tableLabel={tableLabel}
+        qrWrapperRef={qrWrapperRef}
+        qrSize={184}
+      />
 
       <div className="table-qr-panel__actions no-print">
         <Button onClick={() => window.print()}>
@@ -96,7 +108,7 @@ const TableQrCard = ({ restaurant }) => {
         </Button>
         <Button variant="secondary" onClick={handleDownloadSvg}>
           <Download size={16} aria-hidden="true" />
-          <span>Download SVG</span>
+          <span>Download QR Card</span>
         </Button>
         <Button variant="secondary" onClick={handleCopyLink}>
           {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
@@ -106,6 +118,43 @@ const TableQrCard = ({ restaurant }) => {
           <span>Open menu</span>
           <ExternalLink size={14} aria-hidden="true" />
         </Link>
+      </div>
+
+      <div className="qr-nfc-promo no-print">
+        <div className="qr-nfc-promo__lead">
+          <NfcTagVisual size="mini" />
+          <div className="qr-nfc-promo__copy">
+            <div className="qr-nfc-promo__head">
+              <span className="sm-badge sm-badge--success qr-nfc-promo__badge">
+                <SmartphoneNfc size={13} aria-hidden="true" />
+                <span>QR + NFC Combo · ₹50 / tag</span>
+              </span>
+            </div>
+            <p className="qr-nfc-promo__text">
+              Upgrade your tables with pre-programmed tap-to-open <strong>NFC tags</strong> at just{" "}
+              <strong>₹50/tag</strong>—customers tap their phone or scan the QR code with zero apps.
+              Contact us to order NFC tags for <strong>{restaurant.name}</strong>.
+            </p>
+          </div>
+        </div>
+        <div className="qr-nfc-promo__actions">
+          <a
+            href={buildNfcTagInquiryUrl({ restaurantName: restaurant.name, slug: restaurant.slug })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sm-btn sm-btn--primary"
+          >
+            <MessageCircle size={14} aria-hidden="true" />
+            <span>Contact to Order NFC Tag</span>
+          </a>
+          <Link
+            to="/subscription/contact?nfc=1"
+            state={{ from: `${location.pathname}${location.search}` }}
+            className="sm-btn sm-btn--outline"
+          >
+            <span>More contact options</span>
+          </Link>
+        </div>
       </div>
     </section>
   );

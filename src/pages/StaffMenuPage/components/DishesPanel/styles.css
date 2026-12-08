@@ -19,6 +19,13 @@
   color: var(--text-primary);
 }
 
+.dishes-panel__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .dishes-panel__toolbar {
   display: flex;
   flex-wrap: wrap;

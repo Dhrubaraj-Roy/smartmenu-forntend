@@ -64,6 +64,20 @@ textarea {
   color: var(--accent-text);
 }
 
+.sm-limit-badge {
+  background-color: var(--special-bg);
+  color: var(--special-text);
+}
+
+.sm-limit-notice {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-md);
+  background-color: var(--special-bg);
+  color: var(--special-text);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
 .sm-card {
   width: 100%;
   background-color: var(--bg-surface);
@@ -117,6 +131,76 @@ textarea {
   color: var(--accent-text);
   font-size: 0.875rem;
   line-height: 1.4;
+}
+
+.sm-switch__track {
+  position: relative;
+  width: 2rem;
+  height: 1.125rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--switch-track-off);
+  transition: background-color 150ms ease;
+  flex-shrink: 0;
+}
+
+.sm-switch--on .sm-switch__track {
+  background-color: var(--switch-track-on);
+}
+
+.sm-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background-color: var(--switch-thumb);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  transition: transform 150ms ease;
+}
+
+.sm-switch--on .sm-switch__thumb {
+  transform: translateX(0.875rem);
+}
+
+.sm-corner-bracket {
+  position: absolute;
+  width: var(--corner-size, 0.5625rem);
+  height: var(--corner-size, 0.5625rem);
+  border: var(--corner-width, 2px) solid #059669;
+  pointer-events: none;
+}
+
+.sm-corner-bracket--tl {
+  top: var(--corner-inset, 0.125rem);
+  left: var(--corner-inset, 0.125rem);
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: var(--corner-radius, 0.35rem);
+}
+
+.sm-corner-bracket--tr {
+  top: var(--corner-inset, 0.125rem);
+  right: var(--corner-inset, 0.125rem);
+  border-left: none;
+  border-bottom: none;
+  border-top-right-radius: var(--corner-radius, 0.35rem);
+}
+
+.sm-corner-bracket--bl {
+  bottom: var(--corner-inset, 0.125rem);
+  left: var(--corner-inset, 0.125rem);
+  border-right: none;
+  border-top: none;
+  border-bottom-left-radius: var(--corner-radius, 0.35rem);
+}
+
+.sm-corner-bracket--br {
+  bottom: var(--corner-inset, 0.125rem);
+  right: var(--corner-inset, 0.125rem);
+  border-left: none;
+  border-top: none;
+  border-bottom-right-radius: var(--corner-radius, 0.35rem);
 }
 
 @media print {

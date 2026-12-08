@@ -19,6 +19,11 @@ export const mockStaffRestaurants = [
     description: "Seasonal Indian plates cooked fresh daily.",
     currency: "INR",
     is_active: true,
+    is_open: true,
+    logo_url: "",
+    banner_desktop_url: "",
+    banner_mobile_url: "",
+    banner_alt: "",
     created_at: "2026-12-01T10:00:00Z",
     updated_at: "2026-12-01T10:00:00Z",
   },
@@ -29,6 +34,11 @@ export const mockStaffRestaurants = [
     description: "Open evenings only.",
     currency: "USD",
     is_active: true,
+    is_open: true,
+    logo_url: "",
+    banner_desktop_url: "",
+    banner_mobile_url: "",
+    banner_alt: "",
     created_at: "2026-12-01T10:00:00Z",
     updated_at: "2026-12-01T10:00:00Z",
   },
@@ -133,6 +143,8 @@ export const mockPublicMenuCatalog = {
     slug: "spice-garden",
     description: "Seasonal Indian plates cooked fresh daily.",
     currency: "INR",
+    is_open: true,
+    updated_at: "2026-12-01T10:00:00Z",
     categories: [
       {
         id: 1,
@@ -185,6 +197,8 @@ export const mockPublicMenuCatalog = {
     slug: "closed-cafe",
     description: "Open evenings only.",
     currency: "USD",
+    is_open: true,
+    updated_at: "2026-12-01T10:00:00Z",
     categories: [
       {
         id: 3,
@@ -299,6 +313,8 @@ function filterMenuPayload(source, url) {
     slug: source.slug,
     description: source.description,
     currency: source.currency,
+    is_open: source.is_open ?? true,
+    updated_at: source.updated_at ?? "2026-12-01T10:00:00Z",
     available_today: availableToday,
     all_dishes: allDishes,
   };
@@ -367,6 +383,130 @@ export const defaultHandlers = [
     return HttpResponse.json(mockStaffRestaurants);
   }),
 
+  http.patch("http://127.0.0.1:8000/api/staff/restaurants/:id/", async ({ params, request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    const restaurant = mockStaffRestaurants.find((entry) => String(entry.id) === params.id);
+    if (!restaurant) {
+      return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    }
+    const body = await request.json();
+    return HttpResponse.json({
+      ...restaurant,
+      description: body?.description ?? restaurant.description,
+      currency: body?.currency ? String(body.currency).toUpperCase() : restaurant.currency,
+      banner_alt: body?.banner_alt ?? restaurant.banner_alt,
+      is_open: typeof body?.is_open === "boolean" ? body.is_open : restaurant.is_open,
+    });
+  }),
+
+  http.patch(
+    "http://127.0.0.1:8000/api/staff/restaurants/:id/status/",
+    async ({ params, request }) => {
+      if (!isValidStaffAuth(request)) {
+        return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+      }
+      const restaurant = mockStaffRestaurants.find((entry) => String(entry.id) === params.id);
+      if (!restaurant) {
+        return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+      }
+      const body = await request.json().catch(() => ({}));
+      const nextIsOpen =
+        typeof body?.is_open === "boolean" ? body.is_open : !(restaurant.is_open ?? true);
+      return HttpResponse.json({
+        ...restaurant,
+        is_open: nextIsOpen,
+        updated_at: new Date().toISOString(),
+      });
+    }
+  ),
+
+  http.post(
+    "http://127.0.0.1:8000/api/staff/restaurants/:id/branding/upload-signature/",
+    async ({ params, request }) => {
+      if (!isValidStaffAuth(request)) {
+        return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+      }
+      const body = await request.json();
+      const slot = body?.slot || "logo";
+      return HttpResponse.json({
+        slot,
+        upload_url: "https://api.cloudinary.com/v1_1/demo-cloud/image/upload",
+        cloud_name: "demo-cloud",
+        api_key: "demo-key",
+        timestamp: 1700000000,
+        signature: "mock-signature",
+        folder: `smart-menu/restaurants/${params.id}`,
+        public_id: `${slot}_mock123`,
+        allowed_formats: "jpg,jpeg,png,webp,avif",
+        max_file_size: 5 * 1024 * 1024,
+      });
+    }
+  ),
+
+  http.options("https://api.cloudinary.com/v1_1/demo-cloud/image/upload", () => {
+    return new HttpResponse(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+      },
+    });
+  }),
+
+  http.post("https://api.cloudinary.com/v1_1/demo-cloud/image/upload", async () => {
+    return HttpResponse.json(
+      {
+        public_id: "smart-menu/restaurants/1/logo_mock123",
+        version: 1700000000,
+        secure_url:
+          "https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/smart-menu/restaurants/1/logo_mock123.png",
+      },
+      {
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+        },
+      }
+    );
+  }),
+
+  http.patch(
+    "http://127.0.0.1:8000/api/staff/restaurants/:id/branding/",
+    async ({ params, request }) => {
+      if (!isValidStaffAuth(request)) {
+        return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+      }
+      const restaurant = mockStaffRestaurants.find((entry) => String(entry.id) === params.id);
+      if (!restaurant) {
+        return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+      }
+      const body = await request.json();
+      const urlField = `${body.slot}_url`;
+      return HttpResponse.json({
+        ...restaurant,
+        [urlField]: `https://res.cloudinary.com/demo-cloud/image/upload/v${body.version || 1}/${body.public_id}`,
+      });
+    }
+  ),
+
+  http.delete(
+    "http://127.0.0.1:8000/api/staff/restaurants/:id/branding/:slot/",
+    ({ params, request }) => {
+      if (!isValidStaffAuth(request)) {
+        return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+      }
+      const restaurant = mockStaffRestaurants.find((entry) => String(entry.id) === params.id);
+      if (!restaurant) {
+        return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+      }
+      return HttpResponse.json({
+        ...restaurant,
+        [`${params.slot}_url`]: "",
+      });
+    }
+  ),
+
   http.get("http://127.0.0.1:8000/api/staff/categories/", ({ request }) => {
     if (!isValidStaffAuth(request)) {
       return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
@@ -428,6 +568,16 @@ export const defaultHandlers = [
     }
     const url = new URL(request.url);
     return HttpResponse.json(filterMenuPayload(source, url));
+  }),
+
+  http.post("http://127.0.0.1:8000/api/menu/:slug/visit/", ({ params }) => {
+    if (!mockPublicMenuCatalog[params.slug]) {
+      return HttpResponse.json(
+        { detail: "No Restaurant matches the given query." },
+        { status: 404 }
+      );
+    }
+    return new HttpResponse(null, { status: 204 });
   }),
 ];
 

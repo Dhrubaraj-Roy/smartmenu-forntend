@@ -8,22 +8,23 @@ import "./styles.css";
  */
 const RestaurantBannerBackdrop = ({ branding, className = "" }) => {
   const desktopSrc = branding?.bannerDesktop || "";
-  const mobileSrc = branding?.bannerMobile || desktopSrc;
+  const mobileSrc = branding?.bannerMobile || "";
+  const fallbackSrc = desktopSrc || mobileSrc;
   const sourceKey = `${desktopSrc}|${mobileSrc}`;
   const [failedKey, setFailedKey] = useState(null);
 
-  if (!desktopSrc || failedKey === sourceKey) {
+  if (!fallbackSrc || failedKey === sourceKey) {
     return null;
   }
 
   return (
     <div className={`restaurant-banner-backdrop ${className}`.trim()} aria-hidden="true">
       <picture className="restaurant-banner-backdrop__picture">
-        {mobileSrc && mobileSrc !== desktopSrc && (
+        {mobileSrc && desktopSrc && mobileSrc !== desktopSrc && (
           <source media="(max-width: 640px)" srcSet={mobileSrc} />
         )}
         <img
-          src={desktopSrc}
+          src={fallbackSrc}
           alt=""
           className="restaurant-banner-backdrop__img"
           loading="eager"

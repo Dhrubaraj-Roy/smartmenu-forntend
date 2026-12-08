@@ -31,6 +31,20 @@ describe("shouldShowAttribution & resolveSubscriptionBackTarget helpers", () => 
     expect(shouldShowAttribution({ plan: "monthly" })).toBe(false);
     expect(shouldShowAttribution({ show_branding: false })).toBe(false);
     expect(shouldShowAttribution({ is_paid: true, show_branding: true })).toBe(true);
+    expect(
+      shouldShowAttribution({
+        subscription_tier: "trial",
+        is_paid: false,
+        has_active_subscription: true,
+        show_branding: true,
+      })
+    ).toBe(true);
+    expect(
+      shouldShowAttribution({
+        subscription_tier: "trial",
+        has_active_subscription: false,
+      })
+    ).toBe(true);
   });
 
   it("resolves back targets back to the menu, staff portal, or home", () => {
@@ -88,7 +102,9 @@ describe("MadeByBadge attribution across routes", () => {
   it("does not appear on the homepage", () => {
     renderRoute("/");
 
-    expect(screen.getByRole("heading", { name: "Live Restaurant Daily Menu" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Menus that update as fast as your kitchen." })
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Made by Dhruba" })).not.toBeInTheDocument();
   });
 
@@ -119,7 +135,7 @@ describe("MadeByBadge attribution across routes", () => {
       "/subscription/contact?plan=free"
     );
 
-    fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Plan/i }));
+    fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Pro Plan/i }));
 
     expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
     const backFromContact = screen.getByRole("link", { name: /Back to Menu/i });
@@ -181,7 +197,7 @@ describe("MadeByBadge attribution across routes", () => {
       "/staff/menu?restaurant=1"
     );
 
-    fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Plan/i }));
+    fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Pro Plan/i }));
 
     expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
     const backFromContact = screen.getByRole("link", { name: /Back to Staff Portal/i });

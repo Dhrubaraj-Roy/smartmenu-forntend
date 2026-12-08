@@ -4,6 +4,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import "@/components/Button/styles.css";
 import {
+  buildSubscriptionContactLinks,
   buildSubscriptionInquiryMessage,
   getSubscriptionPlan,
   resolveSubscriptionBackTarget,
@@ -27,18 +28,16 @@ const SubscriptionContactPage = () => {
     : "/staff/register";
 
   const selectedPlan = getSubscriptionPlan(searchParams.get("plan"));
-  const inquiryMessage = buildSubscriptionInquiryMessage(selectedPlan);
+  const [includeNfcTag, setIncludeNfcTag] = useState(searchParams.get("nfc") === "1");
+  const inquiryMessage = buildSubscriptionInquiryMessage(selectedPlan, { includeNfcTag });
   const subject = selectedPlan
     ? `Smart Menu Staff Registration — ${selectedPlan.name}`
     : "Smart Menu Staff Registration";
 
-  const mailtoHref = `mailto:${SUBSCRIPTION_CONTACT.email}?subject=${encodeURIComponent(
-    subject
-  )}&body=${encodeURIComponent(inquiryMessage)}`;
-  const whatsappHref = `https://wa.me/${SUBSCRIPTION_CONTACT.whatsappNumber}?text=${encodeURIComponent(
-    inquiryMessage
-  )}`;
-  const telHref = `tel:${SUBSCRIPTION_CONTACT.phoneE164}`;
+  const { mailtoHref, whatsappHref, telHref } = buildSubscriptionContactLinks({
+    subject,
+    message: inquiryMessage,
+  });
 
   const handleCopy = async (field, value) => {
     try {
@@ -100,6 +99,23 @@ const SubscriptionContactPage = () => {
           </Link>
         </div>
       )}
+
+      <div className="subscription-contact-page__plan-pill">
+        <div>
+          <span className="subscription-contact-page__plan-label">Hardware Add-On</span>
+          <p className="subscription-contact-page__plan-value">
+            QR + NFC Table Tag Combo (₹50 / tag)
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-pressed={includeNfcTag}
+          className={`sm-btn ${includeNfcTag ? "sm-btn--primary" : "sm-btn--outline"}`}
+          onClick={() => setIncludeNfcTag((prev) => !prev)}
+        >
+          {includeNfcTag ? "NFC Included ✓" : "+ Add NFC Tag"}
+        </button>
+      </div>
 
       <section
         className="subscription-contact-page__panel"

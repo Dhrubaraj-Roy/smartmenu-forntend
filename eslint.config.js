@@ -17,7 +17,11 @@ export default defineConfig([
     ],
     languageOptions: {
       ecmaVersion: "latest",
-      globals: globals.browser,
+      globals: {
+        ...globals.browser,
+        __APP_VERSION__: "readonly",
+        __APP_COMMIT__: "readonly",
+      },
       parserOptions: {
         ecmaFeatures: { jsx: true },
         sourceType: "module",
@@ -28,7 +32,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["vite.config.js", "vitest.config.js"],
+    files: ["vite.config.js", "vitest.config.js", "buildVersion.js", "scripts/**/*.mjs"],
     languageOptions: {
       globals: globals.node,
     },

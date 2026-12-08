@@ -1,4 +1,11 @@
-import { ClipboardCheck, ExternalLink, LogOut, UserCircle2, UtensilsCrossed } from "lucide-react";
+import {
+  ClipboardCheck,
+  ExternalLink,
+  LogOut,
+  Store,
+  UserCircle2,
+  UtensilsCrossed,
+} from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Button from "@/components/Button";
@@ -7,6 +14,7 @@ import RestaurantMonogram from "@/components/RestaurantMonogram";
 import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import ThemeToggle from "@/components/ThemeToggle";
 import { shouldShowAttribution } from "@/helpers/restaurant";
+import { formatAppVersion } from "@/helpers/version";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useAuth from "@/hooks/useAuth";
 import "./styles.css";
@@ -14,6 +22,7 @@ import "./styles.css";
 const NAV_ITEMS = [
   { to: "/staff", label: "Availability", icon: ClipboardCheck, end: true },
   { to: "/staff/menu", label: "Menu & QR", icon: UtensilsCrossed, end: false },
+  { to: "/staff/restaurant", label: "Restaurant", icon: Store, end: false },
   { to: "/staff/profile", label: "Profile", icon: UserCircle2, end: false },
 ];
 
@@ -47,6 +56,12 @@ const StaffLayout = ({ children }) => {
           <div className="staff-brand">
             <span className="staff-brand__title">Smart Menu</span>
             <span className="sm-badge sm-badge--success">Staff Portal</span>
+            <span
+              className="staff-brand__version"
+              title={`Smart Menu ${formatAppVersion({ includeCommit: true })}`}
+            >
+              {formatAppVersion()}
+            </span>
             {activeRestaurant && (
               <div
                 className="staff-brand__restaurant"
@@ -59,6 +74,17 @@ const StaffLayout = ({ children }) => {
                   size="sm"
                 />
                 <span className="staff-brand__restaurant-name">{activeRestaurant.name}</span>
+                <span
+                  className={`staff-brand__status-dot ${
+                    (activeRestaurant.is_open ?? true)
+                      ? "staff-brand__status-dot--open"
+                      : "staff-brand__status-dot--closed"
+                  }`}
+                  title={
+                    (activeRestaurant.is_open ?? true) ? "Open to customers" : "Closed to customers"
+                  }
+                  aria-hidden="true"
+                />
               </div>
             )}
           </div>
