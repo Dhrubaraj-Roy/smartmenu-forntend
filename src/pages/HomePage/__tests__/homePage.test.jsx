@@ -117,5 +117,6 @@ describe("HomePage Landing Experience", () => {
     fireEvent.click(within(pricingSection).getByRole("button", { name: /Add NFC Tag \(₹50\)/i }));
     expect(whatsappLink).toHaveAttribute("href", expect.stringContaining("NFC"));
     expect(emailLink).toHaveAttribute("href", expect.stringContaining("%E2%82%B950"));
+    expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
   });
 });

@@ -25,6 +25,7 @@ describe("StaffLayout workspace chrome", () => {
     const { container } = renderStaffRoute("/staff?restaurant=1");
 
     expect(await screen.findByText("Staff Portal")).toBeInTheDocument();
+    expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
     expect(container.querySelector(".staff-shell")).toBeInTheDocument();
     expect(container.querySelector(".staff-topbar")).toBeInTheDocument();
     const snowfall = container.querySelector(".sm-snowfall--night");

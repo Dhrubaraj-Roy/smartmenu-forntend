@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import { formatAppVersion } from "@/helpers/version";
 import ContactSection from "./components/ContactSection";
 import HeroShowcase from "./components/HeroShowcase";
 import NfcSection from "./components/NfcSection";
@@ -290,7 +291,15 @@ const HomePage = () => {
             </Link>
           </div>
 
-          <span className="landing-footer__credit">Built by Dhruba</span>
+          <div className="landing-footer__meta">
+            <span className="landing-footer__credit">Built by Dhruba</span>
+            <span
+              className="landing-footer__version"
+              title={`Smart Menu ${formatAppVersion({ includeCommit: true })}`}
+            >
+              {formatAppVersion()}
+            </span>
+          </div>
         </div>
       </footer>
     </div>
