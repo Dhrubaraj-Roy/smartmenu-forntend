@@ -167,23 +167,3 @@
   color: var(--danger-text);
   opacity: 0.92;
 }
-
-.public-menu-closed-banner__refresh {
-  flex-shrink: 0;
-  background-color: var(--bg-surface);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
-}
-
-.public-menu-spin {
-  animation: public-menu-rotate 0.8s linear infinite;
-}
-
-@keyframes public-menu-rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
