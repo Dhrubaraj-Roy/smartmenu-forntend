@@ -1,5 +1,17 @@
 import { publicRequest, staffRequest } from "@/services/client";
 
+export const PUBLIC_MENU_POLL_INTERVAL_MS = 10 * 1000;
+export const STAFF_MENU_POLL_INTERVAL_MS = 15 * 1000;
+
+export function buildLiveSyncQueryOptions(pollIntervalMs, { paused = false } = {}) {
+  return {
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: paused ? false : pollIntervalMs,
+  };
+}
+
 export const menuQueryKeys = {
   publicMenu: (slug, filters) => ["public-menu", slug, filters],
   staffRestaurants: () => ["staff", "restaurants"],

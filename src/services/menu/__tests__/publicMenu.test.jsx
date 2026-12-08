@@ -457,4 +457,53 @@ describe("Public QR Menu (/menu/:slug)", () => {
     expect(visitPayloads[0].source).toBe("nfc");
     expect(visitPayloads[0].client_token).toBeTruthy();
   });
+
+  it("refetches immediately on window focus even within 30s when dish availability changes", async () => {
+    let chowmeinAvailable = true;
+    server.use(
+      http.get("http://127.0.0.1:8000/api/menu/spice-garden/", () => {
+        const chowmeinItem = {
+          id: 99,
+          name: "Veg Chowmein",
+          description: "Wok tossed noodles.",
+          price: "140.00",
+          dietary_type: "VEG",
+          is_available_today: chowmeinAvailable,
+          is_special: false,
+          display_order: 0,
+        };
+        return HttpResponse.json({
+          name: "Spice Garden",
+          slug: "spice-garden",
+          description: "Fresh plates daily.",
+          currency: "INR",
+          is_open: true,
+          available_today: chowmeinAvailable
+            ? [{ id: 1, name: "Noodles", display_order: 0, items: [chowmeinItem] }]
+            : [],
+          all_dishes: [{ id: 1, name: "Noodles", display_order: 0, items: [chowmeinItem] }],
+        });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden");
+
+    const noodlesBox = await screen.findByRole("button", { name: /Open Noodles/i });
+    fireEvent.click(noodlesBox);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Veg Chowmein")).toBeInTheDocument();
+
+    // Staff mark Veg Chowmein unavailable; customer switches back to the tab within 30s
+    chowmeinAvailable = false;
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "No dishes marked available yet" })
+      ).toBeInTheDocument();
+    });
+  });
 });

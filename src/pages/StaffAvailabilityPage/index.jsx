@@ -1,6 +1,6 @@
 import { LayoutGrid, List } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 
 import Button from "@/components/Button";
@@ -17,10 +17,12 @@ import {
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useDebounce from "@/hooks/useDebounce";
 import {
+  buildLiveSyncQueryOptions,
   bulkUpdateAvailability,
   fetchStaffCategories,
   fetchStaffItems,
   menuQueryKeys,
+  STAFF_MENU_POLL_INTERVAL_MS,
   toggleItemAvailability,
 } from "@/services/menu";
 import AvailabilityCategoryModal from "./components/AvailabilityCategoryModal";
@@ -89,11 +91,13 @@ const StaffAvailabilityPage = () => {
   };
 
   const debouncedSearch = useDebounce(searchInput, 250);
+  const isMutating = useIsMutating() > 0;
 
   const categoriesQuery = useQuery({
     queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
     queryFn: ({ signal }) => fetchStaffCategories(activeRestaurantId, { signal }),
     enabled: activeRestaurantId !== null,
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
   });
 
   const itemFilters = useMemo(() => {
@@ -122,6 +126,7 @@ const StaffAvailabilityPage = () => {
     queryFn: ({ signal }) => fetchStaffItems(itemFilters, { signal }),
     enabled: activeRestaurantId !== null,
     placeholderData: (previousData) => previousData,
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
   });
 
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);

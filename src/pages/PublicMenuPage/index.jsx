@@ -17,7 +17,12 @@ import MenuHeader from "@/pages/PublicMenuPage/components/MenuHeader";
 import MenuSkeleton from "@/pages/PublicMenuPage/components/MenuSkeleton";
 import SearchResultsView from "@/pages/PublicMenuPage/components/SearchResultsView";
 import SpecialsSpotlight from "@/pages/PublicMenuPage/components/SpecialsSpotlight";
-import { fetchPublicMenu, recordPublicMenuVisit } from "@/services/menu";
+import {
+  buildLiveSyncQueryOptions,
+  fetchPublicMenu,
+  PUBLIC_MENU_POLL_INTERVAL_MS,
+  recordPublicMenuVisit,
+} from "@/services/menu";
 import "./styles.css";
 
 const VALID_DIETARY = new Set(Object.values(DIETARY_TYPES));
@@ -119,8 +124,7 @@ const PublicMenuPage = () => {
     queryFn: ({ signal }) => fetchPublicMenu(slug, queryFilters, { signal }),
     enabled: Boolean(slug),
     placeholderData: (previousData) => previousData,
-    refetchOnWindowFocus: true,
-    refetchInterval: 30 * 1000,
+    ...buildLiveSyncQueryOptions(PUBLIC_MENU_POLL_INTERVAL_MS),
   });
 
   const rawSrc = searchParams.get("src") || "";

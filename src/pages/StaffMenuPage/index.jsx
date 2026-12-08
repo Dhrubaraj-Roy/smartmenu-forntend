@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -13,6 +13,7 @@ import {
 } from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import {
+  buildLiveSyncQueryOptions,
   createStaffCategory,
   createStaffItem,
   deleteStaffCategory,
@@ -20,6 +21,7 @@ import {
   fetchStaffCategories,
   fetchStaffItems,
   menuQueryKeys,
+  STAFF_MENU_POLL_INTERVAL_MS,
   updateStaffCategory,
   updateStaffItem,
 } from "@/services/menu";
@@ -30,6 +32,7 @@ import "./styles.css";
 
 const StaffMenuPage = () => {
   const queryClient = useQueryClient();
+  const isMutating = useIsMutating() > 0;
   const { restaurants, activeRestaurant, activeRestaurantId, selectRestaurant, restaurantsQuery } =
     useActiveStaffRestaurant();
 
@@ -37,12 +40,14 @@ const StaffMenuPage = () => {
     queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
     queryFn: ({ signal }) => fetchStaffCategories(activeRestaurantId, { signal }),
     enabled: activeRestaurantId !== null,
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
   });
 
   const itemsQuery = useQuery({
     queryKey: menuQueryKeys.staffItems(activeRestaurantId, { restaurant: activeRestaurantId }),
     queryFn: ({ signal }) => fetchStaffItems({ restaurant: activeRestaurantId }, { signal }),
     enabled: activeRestaurantId !== null,
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
   });
 
   const categories = useMemo(() => {
