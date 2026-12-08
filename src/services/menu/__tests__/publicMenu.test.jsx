@@ -437,4 +437,24 @@ describe("Public QR Menu (/menu/:slug)", () => {
     expect(await screen.findByRole("button", { name: "Clear filters" })).toBeInTheDocument();
     expect(visitPayloads).toHaveLength(1);
   });
+
+  it("records an NFC visit when opened with ?src=nfc", async () => {
+    const visitPayloads = [];
+    server.use(
+      http.post("http://127.0.0.1:8000/api/menu/spice-garden/visit/", async ({ request }) => {
+        visitPayloads.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      })
+    );
+
+    renderMenuRoute("/menu/spice-garden?src=nfc");
+
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(visitPayloads).toHaveLength(1);
+    });
+    expect(visitPayloads[0].source).toBe("nfc");
+    expect(visitPayloads[0].client_token).toBeTruthy();
+  });
 });

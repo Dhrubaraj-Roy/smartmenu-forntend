@@ -64,10 +64,6 @@ const RestaurantSelector = ({
               {isLive && <span className="restaurant-selector__live-dot" aria-hidden="true" />}
               <span>{statusLabel}</span>
             </span>
-
-            {activeRestaurant.slug && (
-              <code className="restaurant-selector__slug">/menu/{activeRestaurant.slug}</code>
-            )}
           </div>
 
           {hasMultipleRestaurants ? (

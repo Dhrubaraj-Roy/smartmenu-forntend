@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 
 import "@/components/Button/styles.css";
 import {
+  buildSubscriptionContactLinks,
   buildSubscriptionInquiryMessage,
   getSubscriptionPlan,
   SUBSCRIPTION_CONTACT,
@@ -10,7 +11,12 @@ import {
 } from "@/constants/subscriptionPlans";
 import "./styles.css";
 
-const ContactSection = ({ selectedPlanId, onSelectPlan }) => {
+const ContactSection = ({
+  selectedPlanId,
+  onSelectPlan,
+  includeNfcTag = false,
+  onToggleNfcTag = null,
+}) => {
   const [restaurantName, setRestaurantName] = useState("");
   const [contactName, setContactName] = useState("");
   const [copiedField, setCopiedField] = useState("");
@@ -18,7 +24,7 @@ const ContactSection = ({ selectedPlanId, onSelectPlan }) => {
   const selectedPlan = useMemo(() => getSubscriptionPlan(selectedPlanId), [selectedPlanId]);
 
   const inquiryMessage = useMemo(() => {
-    const base = buildSubscriptionInquiryMessage(selectedPlan);
+    const base = buildSubscriptionInquiryMessage(selectedPlan, { includeNfcTag });
     const extraDetails = [];
     if (restaurantName.trim()) {
       extraDetails.push(`Restaurant: ${restaurantName.trim()}`);
@@ -30,19 +36,16 @@ const ContactSection = ({ selectedPlanId, onSelectPlan }) => {
       return base;
     }
     return `${base}\n\n${extraDetails.join(" · ")}`;
-  }, [contactName, restaurantName, selectedPlan]);
+  }, [contactName, includeNfcTag, restaurantName, selectedPlan]);
 
   const subject = selectedPlan
     ? `Smart Menu Onboarding — ${selectedPlan.name}`
     : "Smart Menu Onboarding Inquiry";
 
-  const mailtoHref = `mailto:${SUBSCRIPTION_CONTACT.email}?subject=${encodeURIComponent(
-    subject
-  )}&body=${encodeURIComponent(inquiryMessage)}`;
-  const whatsappHref = `https://wa.me/${SUBSCRIPTION_CONTACT.whatsappNumber}?text=${encodeURIComponent(
-    inquiryMessage
-  )}`;
-  const telHref = `tel:${SUBSCRIPTION_CONTACT.phoneE164}`;
+  const { mailtoHref, whatsappHref, telHref } = buildSubscriptionContactLinks({
+    subject,
+    message: inquiryMessage,
+  });
 
   const handleCopy = async (field, value) => {
     try {
@@ -143,6 +146,18 @@ const ContactSection = ({ selectedPlanId, onSelectPlan }) => {
                   {plan.name}
                 </button>
               ))}
+              {onToggleNfcTag && (
+                <button
+                  type="button"
+                  aria-pressed={includeNfcTag}
+                  className={`landing-contact__pill ${
+                    includeNfcTag ? "landing-contact__pill--active" : ""
+                  }`}
+                  onClick={onToggleNfcTag}
+                >
+                  + NFC Tag Combo (₹50/tag)
+                </button>
+              )}
             </div>
           </div>
 

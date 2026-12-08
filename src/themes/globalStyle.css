@@ -64,6 +64,20 @@ textarea {
   color: var(--accent-text);
 }
 
+.sm-limit-badge {
+  background-color: var(--special-bg);
+  color: var(--special-text);
+}
+
+.sm-limit-notice {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-md);
+  background-color: var(--special-bg);
+  color: var(--special-text);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
 .sm-card {
   width: 100%;
   background-color: var(--bg-surface);
@@ -147,6 +161,46 @@ textarea {
 
 .sm-switch--on .sm-switch__thumb {
   transform: translateX(0.875rem);
+}
+
+.sm-corner-bracket {
+  position: absolute;
+  width: var(--corner-size, 0.5625rem);
+  height: var(--corner-size, 0.5625rem);
+  border: var(--corner-width, 2px) solid #059669;
+  pointer-events: none;
+}
+
+.sm-corner-bracket--tl {
+  top: var(--corner-inset, 0.125rem);
+  left: var(--corner-inset, 0.125rem);
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: var(--corner-radius, 0.35rem);
+}
+
+.sm-corner-bracket--tr {
+  top: var(--corner-inset, 0.125rem);
+  right: var(--corner-inset, 0.125rem);
+  border-left: none;
+  border-bottom: none;
+  border-top-right-radius: var(--corner-radius, 0.35rem);
+}
+
+.sm-corner-bracket--bl {
+  bottom: var(--corner-inset, 0.125rem);
+  left: var(--corner-inset, 0.125rem);
+  border-right: none;
+  border-top: none;
+  border-bottom-left-radius: var(--corner-radius, 0.35rem);
+}
+
+.sm-corner-bracket--br {
+  bottom: var(--corner-inset, 0.125rem);
+  right: var(--corner-inset, 0.125rem);
+  border-left: none;
+  border-top: none;
+  border-bottom-right-radius: var(--corner-radius, 0.35rem);
 }
 
 @media print {

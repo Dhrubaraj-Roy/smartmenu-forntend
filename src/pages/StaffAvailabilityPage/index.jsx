@@ -1,11 +1,19 @@
 import { LayoutGrid, List } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 
 import Button from "@/components/Button";
 import CategoryGrid from "@/components/CategoryGrid";
 import CategoryVisual from "@/components/CategoryVisual";
+import FlashAlert from "@/components/FlashAlert";
+import PlanLimitNotice from "@/components/PlanLimitNotice";
 import { getCategoryVisual } from "@/helpers/categoryVisuals";
+import {
+  getBlockedItemIdsOnFreePlan,
+  getPlanLimitNotice,
+  wouldExceedFreeAvailabilityCaps,
+} from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import useDebounce from "@/hooks/useDebounce";
 import {
@@ -50,6 +58,7 @@ function groupItemsByCategory(items, categories) {
 }
 
 const StaffAvailabilityPage = () => {
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { restaurants, activeRestaurant, activeRestaurantId, selectRestaurant, restaurantsQuery } =
     useActiveStaffRestaurant();
@@ -59,9 +68,25 @@ const StaffAvailabilityPage = () => {
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
   const [dietaryFilter, setDietaryFilter] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
-  const [actionError, setActionError] = useState("");
+  const [actionError, setActionError] = useState({ message: "", canUpgrade: false });
+  const [actionErrorKey, setActionErrorKey] = useState(0);
   const [viewMode, setViewMode] = useState("boxes");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+
+  const clearActionError = () => setActionError({ message: "", canUpgrade: false });
+
+  const showActionError = (message, { canUpgrade = false } = {}) => {
+    setActionError({ message, canUpgrade });
+    setActionErrorKey((prev) => prev + 1);
+  };
+
+  const showMutationError = (error, fallbackMessage) => {
+    const detail = error?.message || "Please try again.";
+    const isPlanError = error?.status === 403;
+    showActionError(isPlanError ? detail : `${fallbackMessage} (${detail})`, {
+      canUpgrade: isPlanError,
+    });
+  };
 
   const debouncedSearch = useDebounce(searchInput, 250);
 
@@ -130,10 +155,41 @@ const StaffAvailabilityPage = () => {
     searchInput.trim() || categoryFilter || dietaryFilter || availabilityFilter !== "all"
   );
 
+  const cachedUnfilteredItems = hasActiveFilters
+    ? queryClient.getQueryData(
+        menuQueryKeys.staffItems(activeRestaurantId, { restaurant: activeRestaurantId })
+      )
+    : items;
+  const catalogItems = Array.isArray(cachedUnfilteredItems) ? cachedUnfilteredItems : null;
+
+  const planNotice = useMemo(
+    () =>
+      getPlanLimitNotice(activeRestaurant, {
+        categoryCount: categories.length,
+        dishCount: catalogItems ? catalogItems.length : 0,
+        context: "availability",
+      }),
+    [activeRestaurant, catalogItems, categories.length]
+  );
+
+  const blockedFreePlanItemIds = useMemo(() => {
+    if (!catalogItems) {
+      return new Set();
+    }
+    return getBlockedItemIdsOnFreePlan(catalogItems, categories, activeRestaurant);
+  }, [activeRestaurant, catalogItems, categories]);
+
+  const modalVisibleItemIdSet = useMemo(() => {
+    if (blockedFreePlanItemIds.size === 0) {
+      return null;
+    }
+    return new Set(items.filter((i) => !blockedFreePlanItemIds.has(i.id)).map((i) => i.id));
+  }, [blockedFreePlanItemIds, items]);
+
   const singleToggleMutation = useMutation({
     mutationFn: ({ item, nextAvailable }) => toggleItemAvailability(item.id, nextAvailable),
     onMutate: async ({ item, nextAvailable }) => {
-      setActionError("");
+      clearActionError();
       const itemsRootKey = menuQueryKeys.staffItemsRoot(activeRestaurantId);
       await queryClient.cancelQueries({ queryKey: itemsRootKey });
 
@@ -166,9 +222,9 @@ const StaffAvailabilityPage = () => {
           );
         });
       }
-      const detail = error?.message || "Please try again.";
-      setActionError(
-        `Could not update ${context?.itemName || "dish"}. Reverted to previous state. (${detail})`
+      showMutationError(
+        error,
+        `Could not update ${context?.itemName || "dish"}. Reverted to previous state.`
       );
     },
     onSettled: () => {
@@ -187,7 +243,7 @@ const StaffAvailabilityPage = () => {
     mutationFn: ({ itemIds, isAvailableToday }) =>
       bulkUpdateAvailability({ itemIds, isAvailableToday }),
     onMutate: async ({ itemIds, isAvailableToday }) => {
-      setActionError("");
+      clearActionError();
       const itemsRootKey = menuQueryKeys.staffItemsRoot(activeRestaurantId);
       await queryClient.cancelQueries({ queryKey: itemsRootKey });
 
@@ -232,8 +288,7 @@ const StaffAvailabilityPage = () => {
           });
         });
       }
-      const detail = error?.message || "Please try again.";
-      setActionError(`Bulk availability update failed. Changes were reverted. (${detail})`);
+      showMutationError(error, "Bulk availability update failed. Changes were reverted.");
     },
     onSettled: () => {
       if (activeRestaurantId !== null) {
@@ -252,7 +307,7 @@ const StaffAvailabilityPage = () => {
     setCategoryFilter("");
     setSelectedIds([]);
     setSelectedCategoryId(null);
-    setActionError("");
+    clearActionError();
   };
 
   const handleClearFilters = () => {
@@ -290,11 +345,45 @@ const StaffAvailabilityPage = () => {
     }
   };
 
+  const buildPlanBlockedMessage = () => {
+    const limitCopy = getPlanLimitNotice(activeRestaurant, {
+      categoryCount: categories.length,
+      dishCount: catalogItems ? catalogItems.length : items.length,
+      context: "availability",
+    });
+    return (
+      limitCopy?.message ||
+      "This dish is hidden under the Free Plan (up to 3 categories & 15 dishes). Subscribe to a Pro Plan to make more dishes available."
+    );
+  };
+
   const handleToggleSingleAvailability = (item) => {
+    if (
+      !item.is_available_today &&
+      catalogItems &&
+      wouldExceedFreeAvailabilityCaps([item.id], catalogItems, activeRestaurant)
+    ) {
+      showActionError(buildPlanBlockedMessage(), { canUpgrade: true });
+      return;
+    }
+
     singleToggleMutation.mutate({
       item,
       nextAvailable: !item.is_available_today,
     });
+  };
+
+  const handleBulkAvailability = ({ itemIds, isAvailableToday }) => {
+    if (
+      isAvailableToday &&
+      catalogItems &&
+      wouldExceedFreeAvailabilityCaps(itemIds, catalogItems, activeRestaurant)
+    ) {
+      showActionError(buildPlanBlockedMessage(), { canUpgrade: true });
+      return;
+    }
+
+    bulkMutation.mutate({ itemIds, isAvailableToday });
   };
 
   const isItemUpdating = (itemId) =>
@@ -350,6 +439,8 @@ const StaffAvailabilityPage = () => {
         isItemsLoading={itemsQuery.isLoading}
       />
 
+      <PlanLimitNotice notice={planNotice} />
+
       <AvailabilityFilters
         searchValue={searchInput}
         onSearchChange={setSearchInput}
@@ -403,18 +494,14 @@ const StaffAvailabilityPage = () => {
         </div>
       )}
 
-      {actionError && (
-        <div className="sm-alert-error staff-availability-alert" role="alert">
-          <span>{actionError}</span>
-          <button
-            type="button"
-            className="staff-availability-alert__dismiss"
-            onClick={() => setActionError("")}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      <FlashAlert
+        message={actionError.message}
+        flashKey={actionErrorKey}
+        actionTo={actionError.canUpgrade ? "/subscription" : ""}
+        actionLabel="Subscribe to Pro Plan"
+        actionState={{ from: `${location.pathname}${location.search}` }}
+        onDismiss={clearActionError}
+      />
 
       {itemsQuery.isLoading ? (
         <BoardSkeleton />
@@ -490,6 +577,7 @@ const StaffAvailabilityPage = () => {
                       currency={activeRestaurant?.currency || "INR"}
                       isSelected={selectedIdSet.has(item.id)}
                       isUpdating={isItemUpdating(item.id)}
+                      isHiddenOnFreePlan={blockedFreePlanItemIds.has(item.id)}
                       onToggleSelect={handleToggleSelectItem}
                       onToggleAvailability={handleToggleSingleAvailability}
                     />
@@ -507,13 +595,14 @@ const StaffAvailabilityPage = () => {
         categories={groupedSections}
         currency={activeRestaurant?.currency || "INR"}
         selectedIdSet={selectedIdSet}
+        visibleItemIdSet={modalVisibleItemIdSet}
         isBulkPending={bulkMutation.isPending}
         isItemUpdating={isItemUpdating}
         onToggleSelect={handleToggleSelectItem}
         onSelectCategoryItems={handleSelectCategoryItems}
         onToggleAvailability={handleToggleSingleAvailability}
         onBulkCategoryAvailability={(itemIds, isAvailableToday) =>
-          bulkMutation.mutate({ itemIds, isAvailableToday })
+          handleBulkAvailability({ itemIds, isAvailableToday })
         }
         onSelectCategory={(category) => setSelectedCategoryId(category.id)}
         onClose={() => setSelectedCategoryId(null)}
@@ -523,10 +612,10 @@ const StaffAvailabilityPage = () => {
         selectedCount={effectiveSelectedIds.length}
         isPending={bulkMutation.isPending}
         onMarkAvailable={() =>
-          bulkMutation.mutate({ itemIds: effectiveSelectedIds, isAvailableToday: true })
+          handleBulkAvailability({ itemIds: effectiveSelectedIds, isAvailableToday: true })
         }
         onMarkUnavailable={() =>
-          bulkMutation.mutate({ itemIds: effectiveSelectedIds, isAvailableToday: false })
+          handleBulkAvailability({ itemIds: effectiveSelectedIds, isAvailableToday: false })
         }
         onClearSelection={() => setSelectedIds([])}
       />

@@ -269,6 +269,34 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     expect(within(qrSection).getByTitle("QR code for Spice Garden menu")).toBeInTheDocument();
     expect(within(qrSection).getByText(/\/menu\/spice-garden$/)).toBeInTheDocument();
     expect(qrSection.querySelector("svg")).toBeInTheDocument();
+    expect(within(qrSection).getByText(/QR \+ NFC Combo · ₹50 \/ tag/i)).toBeInTheDocument();
+    expect(
+      within(qrSection).getByRole("link", { name: /Contact to Order NFC Tag/i })
+    ).toHaveAttribute("href", expect.stringContaining("Spice%20Garden"));
+    expect(within(qrSection).queryByText("NFC Tap Ready")).not.toBeInTheDocument();
+
+    // Download QR Card exports the full branded QR card box (not just the raw QR square)
+    const originalCreateObjectUrl = URL.createObjectURL;
+    const originalRevokeObjectUrl = URL.revokeObjectURL;
+    let capturedBlob = null;
+    URL.createObjectURL = vi.fn((blob) => {
+      capturedBlob = blob;
+      return "blob:mock-qr-card";
+    });
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      fireEvent.click(within(qrSection).getByRole("button", { name: /Download QR Card/i }));
+      expect(capturedBlob).not.toBeNull();
+      const svgText = await capturedBlob.text();
+      expect(svgText).toContain("OUR LIVE MENU");
+      expect(svgText).toContain("Spice Garden");
+      expect(svgText).toContain("Point your camera to view");
+      expect(svgText).toContain("<path");
+    } finally {
+      URL.createObjectURL = originalCreateObjectUrl;
+      URL.revokeObjectURL = originalRevokeObjectUrl;
+    }
 
     fireEvent.change(within(qrSection).getByLabelText(/Table label/i), {
       target: { value: "Table 4" },
@@ -293,12 +321,25 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     printSpy.mockRestore();
   });
 
-  it("enforces the 5-category limit on free restaurants and allows unlimited categories when paid", async () => {
-    const fiveCategories = [1, 2, 3, 4, 5].map((index) => ({
+  it("enforces the 3-category and 15-dish limits on free restaurants and allows unlimited when paid", async () => {
+    const threeCategories = [1, 2, 3].map((index) => ({
       id: index,
       restaurant: 1,
       name: `Category ${index}`,
       display_order: index - 1,
+      is_active: true,
+    }));
+    const fifteenDishes = Array.from({ length: 15 }, (_, index) => ({
+      id: 900 + index,
+      restaurant: 1,
+      category: 1,
+      name: `Dish ${index + 1}`,
+      price: "120.00",
+      dietary_type: "VEG",
+      display_order: index,
+      description: "",
+      is_available_today: true,
+      is_special: false,
       is_active: true,
     }));
 
@@ -307,21 +348,34 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
         return HttpResponse.json([mockStaffRestaurants[0]]);
       }),
       http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
-        return HttpResponse.json(fiveCategories);
+        return HttpResponse.json(threeCategories);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/items/", () => {
+        return HttpResponse.json(fifteenDishes);
       })
     );
 
     const { unmount } = renderStaffMenu();
 
     const categoriesSection = await screen.findByRole("region", { name: "Categories" });
-    expect(await within(categoriesSection).findByText("5 / 5 used")).toBeInTheDocument();
+    expect(await within(categoriesSection).findByText("3 / 3 used")).toBeInTheDocument();
     expect(
-      within(categoriesSection).getByText(/Free plan limit reached \(5 of 5 categories\)\./i)
+      within(categoriesSection).getByText(/Free plan limit reached \(3 of 3 categories\)\./i)
     ).toBeInTheDocument();
     expect(
-      within(categoriesSection).getByRole("link", { name: /Upgrade for unlimited categories/i })
+      within(categoriesSection).getByRole("link", { name: /Subscribe to Pro Plan/i })
     ).toHaveAttribute("href", "/subscription");
     expect(within(categoriesSection).getByRole("button", { name: /Add category/i })).toBeDisabled();
+
+    const dishesSection = screen.getByRole("region", { name: "Dishes" });
+    expect(within(dishesSection).getByText("15 / 15 used")).toBeInTheDocument();
+    expect(
+      within(dishesSection).getByText(/Free plan limit reached \(15 of 15 dishes\)\./i)
+    ).toBeInTheDocument();
+    expect(
+      within(dishesSection).getByRole("link", { name: /Subscribe to Pro Plan/i })
+    ).toHaveAttribute("href", "/subscription");
+    expect(within(dishesSection).getByRole("button", { name: /Add dish/i })).toBeDisabled();
 
     unmount();
 
@@ -330,19 +384,61 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
         return HttpResponse.json([{ ...mockStaffRestaurants[0], is_paid: true }]);
       }),
       http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
-        return HttpResponse.json(fiveCategories);
+        return HttpResponse.json(threeCategories);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/items/", () => {
+        return HttpResponse.json(fifteenDishes);
       })
     );
 
     renderStaffMenu();
 
     const paidCategoriesSection = await screen.findByRole("region", { name: "Categories" });
-    expect(await within(paidCategoriesSection).findByText("5 total")).toBeInTheDocument();
+    expect(await within(paidCategoriesSection).findByText("3 total")).toBeInTheDocument();
     expect(
       within(paidCategoriesSection).queryByText(/Free plan limit reached/i)
     ).not.toBeInTheDocument();
     expect(
       within(paidCategoriesSection).getByRole("button", { name: /Add category/i })
     ).toBeEnabled();
+
+    const paidDishesSection = screen.getByRole("region", { name: "Dishes" });
+    expect(within(paidDishesSection).getByText("15 total")).toBeInTheDocument();
+    expect(
+      within(paidDishesSection).queryByText(/Free plan limit reached/i)
+    ).not.toBeInTheDocument();
+    expect(within(paidDishesSection).getByRole("button", { name: /Add dish/i })).toBeEnabled();
+  });
+
+  it("badges extra categories as Hidden on Free Plan when downgraded below existing counts", async () => {
+    const fourCategories = [1, 2, 3, 4].map((n) => ({
+      id: n,
+      restaurant: 1,
+      name: `Section ${n}`,
+      display_order: n,
+      is_active: true,
+    }));
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([{ ...mockStaffRestaurants[0], subscription_tier: "free" }]);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
+        return HttpResponse.json(fourCategories);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/items/", () => {
+        return HttpResponse.json([]);
+      })
+    );
+
+    renderStaffMenu();
+
+    const categoriesSection = await screen.findByRole("region", { name: "Categories" });
+    expect(
+      await within(categoriesSection).findByText(
+        /Free plan shows only your first 3 categories on your live menu/i
+      )
+    ).toBeInTheDocument();
+    expect(within(categoriesSection).getAllByText("Hidden on Free Plan")).toHaveLength(1);
   });
 });

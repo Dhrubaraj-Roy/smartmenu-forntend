@@ -50,32 +50,34 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
     expect(screen.getByText("₹499")).toBeInTheDocument();
     expect(screen.getByText("₹4,999")).toBeInTheDocument();
     expect(screen.getByText("₹5,988")).toBeInTheDocument();
-    expect(screen.getByText(/Up to 5 menu categories/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Unlimited menu categories & chef specials/i)).toHaveLength(2);
+    expect(screen.getByText(/Up to 3 categories & 15 dishes/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Unlimited menu categories, dishes & chef specials/i)).toHaveLength(
+      2
+    );
     expect(screen.getByRole("link", { name: /Choose Free Plan/i })).toHaveAttribute(
       "href",
       "/staff/register/contact?plan=free"
     );
-    expect(screen.getAllByText(/Upload custom restaurant & dish images/i)).toHaveLength(3);
+    expect(screen.queryByText(/Upload custom restaurant & dish images/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/Custom background images & restaurant logo/i)).toHaveLength(3);
     expect(screen.getAllByText(/Remove the "Made by Dhruba" branding tag/i)).toHaveLength(3);
 
-    const monthlyLink = screen.getByRole("link", { name: /Choose Monthly Plan/i });
-    const yearlyLink = screen.getByRole("link", { name: /Choose Yearly Plan/i });
+    const monthlyLink = screen.getByRole("link", { name: /Choose Monthly Pro Plan/i });
+    const yearlyLink = screen.getByRole("link", { name: /Choose Yearly Pro Plan/i });
     expect(monthlyLink).toHaveAttribute("href", "/staff/register/contact?plan=monthly");
     expect(yearlyLink).toHaveAttribute("href", "/staff/register/contact?plan=yearly");
 
     fireEvent.click(yearlyLink);
 
     expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
-    expect(screen.getByText(/Yearly Plan \(₹4,999\/year/i)).toBeInTheDocument();
+    expect(screen.getByText(/Yearly Pro Plan \(₹4,999\/year/i)).toBeInTheDocument();
 
     const emailLink = screen.getByRole("link", { name: /^Email Us$/i });
     expect(emailLink).toHaveAttribute(
       "href",
       expect.stringContaining("mailto:dhrubarajroy123@gmail.com")
     );
-    expect(emailLink).toHaveAttribute("href", expect.stringContaining("Yearly%20Plan"));
+    expect(emailLink).toHaveAttribute("href", expect.stringContaining("Yearly%20Pro%20Plan"));
 
     const whatsappLink = screen.getByRole("link", { name: /^WhatsApp$/i });
     expect(whatsappLink).toHaveAttribute(
@@ -95,13 +97,13 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
       </AppContainer>
     );
 
-    fireEvent.click(screen.getByRole("link", { name: /Choose Monthly Plan/i }));
+    fireEvent.click(screen.getByRole("link", { name: /Choose Monthly Pro Plan/i }));
 
     expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
-    expect(screen.getByText(/Monthly Plan \(₹499\/month\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Monthly Pro Plan \(₹499\/month/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Email Us$/i })).toHaveAttribute(
       "href",
-      expect.stringContaining("Monthly%20Plan")
+      expect.stringContaining("Monthly%20Pro%20Plan")
     );
   });
 

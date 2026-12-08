@@ -124,14 +124,15 @@ const PublicMenuPage = () => {
   });
 
   const rawSrc = searchParams.get("src") || "";
-  const visitSourceRef = useRef(rawSrc === "qr" ? "qr" : "direct");
+  const resolvedTableSource = rawSrc === "qr" || rawSrc === "nfc" ? rawSrc : "";
+  const visitSourceRef = useRef(resolvedTableSource || "direct");
 
   useEffect(() => {
     if (!menu?.slug) {
       return;
     }
 
-    const source = rawSrc === "qr" ? "qr" : visitSourceRef.current;
+    const source = resolvedTableSource || visitSourceRef.current;
     if (rawSrc) {
       setSearchParams(
         (prev) => {
@@ -151,7 +152,7 @@ const PublicMenuPage = () => {
       source,
       clientToken: getSessionVisitorToken(),
     }).catch(() => {});
-  }, [menu?.slug, rawSrc, setSearchParams]);
+  }, [menu?.slug, rawSrc, resolvedTableSource, setSearchParams]);
 
   useEffect(() => {
     if (!menu?.name) {
@@ -192,8 +193,12 @@ const PublicMenuPage = () => {
   const isRestaurantOpen = menu?.is_open ?? true;
   const availableCategories = useMemo(() => menu?.available_today || [], [menu]);
   const allCategories = useMemo(() => menu?.all_dishes || [], [menu]);
-  const activeCategories =
-    activeView === "available" ? (isRestaurantOpen ? availableCategories : []) : allCategories;
+  const activeCategories = useMemo(() => {
+    if (activeView === "available") {
+      return isRestaurantOpen ? availableCategories : [];
+    }
+    return allCategories;
+  }, [activeView, allCategories, availableCategories, isRestaurantOpen]);
 
   const selectedCategory = useMemo(
     () => activeCategories.find((category) => category.id === selectedCategoryId) || null,

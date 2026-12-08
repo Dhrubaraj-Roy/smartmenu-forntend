@@ -11,6 +11,7 @@ const AvailabilityCategoryModal = ({
   categories,
   currency,
   selectedIdSet,
+  visibleItemIdSet = null,
   isBulkPending,
   isItemUpdating,
   onToggleSelect,
@@ -154,6 +155,7 @@ const AvailabilityCategoryModal = ({
               currency={currency}
               isSelected={selectedIdSet.has(item.id)}
               isUpdating={isItemUpdating(item.id)}
+              isHiddenOnFreePlan={visibleItemIdSet !== null && !visibleItemIdSet.has(item.id)}
               onToggleSelect={onToggleSelect}
               onToggleAvailability={onToggleAvailability}
             />

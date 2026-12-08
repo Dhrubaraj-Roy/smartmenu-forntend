@@ -43,7 +43,10 @@ describe("Staff Daily Availability Board (/staff)", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("Spice Garden").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByLabelText("Managing Spice Garden")).toBeInTheDocument();
-    expect(screen.getByText("/menu/spice-garden")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View public menu/i })).toHaveAttribute(
+      "href",
+      "/menu/spice-garden"
+    );
     expect(screen.queryByLabelText("Active restaurant")).not.toBeInTheDocument();
 
     const startersBox = await screen.findByRole("button", { name: /Open Starters/i });
@@ -390,5 +393,211 @@ describe("Staff Daily Availability Board (/staff)", () => {
       expect(statusSwitch).toHaveTextContent("Open");
       expect(screen.getByText("Live QR menu")).toBeInTheDocument();
     });
+  });
+
+  it("shows ended-plan warning on /staff and blocks making hidden dishes available on downgrade", async () => {
+    const fourCategories = [1, 2, 3, 4].map((n) => ({
+      id: n,
+      restaurant: 1,
+      name: `Section ${n}`,
+      display_order: n,
+      is_active: true,
+    }));
+    const downgradedItems = [1, 2, 3, 4].map((n) => ({
+      id: 100 + n,
+      restaurant: 1,
+      category: n,
+      name: `Section ${n} Dish`,
+      price: "150.00",
+      dietary_type: "VEG",
+      is_available_today: n !== 4,
+      is_active: true,
+      display_order: 1,
+    }));
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([
+          {
+            ...mockStaffRestaurants[0],
+            subscription_tier: "free",
+            plan_status: "trial_ended",
+            plan_ended: true,
+          },
+        ]);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
+        return HttpResponse.json(fourCategories);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/items/", () => {
+        return HttpResponse.json(downgradedItems);
+      })
+    );
+
+    renderStaffAvailability("/staff?restaurant=1");
+
+    expect(
+      await screen.findByText(/Your Pro plan or 30-day free trial has ended/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Subscribe to Pro Plan" })).toHaveAttribute(
+      "href",
+      "/subscription"
+    );
+
+    const allDishesTab = await screen.findByRole("tab", { name: /All dishes list/i });
+    fireEvent.click(allDishesTab);
+    expect(await screen.findByText("Hidden on Free Plan")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Toggle availability for Section 4 Dish" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/Your Pro plan or 30-day free trial has ended/i);
+    expect(within(alert).getByRole("link", { name: "Subscribe to Pro Plan" })).toHaveAttribute(
+      "href",
+      "/subscription"
+    );
+
+    fireEvent.click(within(alert).getByRole("button", { name: "Dismiss alert" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // Switching back to category boxes, opening Section 4 modal, and clicking Mark all available
+    // also surfaces the floating flash alert cleanly above the modal
+    fireEvent.click(screen.getByRole("tab", { name: /Category boxes/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Open Section 4/i }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark all available" }));
+
+    const modalFlashAlert = await screen.findByRole("alert");
+    expect(modalFlashAlert).toHaveTextContent(/Your Pro plan or 30-day free trial has ended/i);
+    expect(modalFlashAlert.closest(".category-modal-backdrop")).toBeNull();
+  });
+
+  it("shows first-time Free Plan guidance instead of ended-plan text when hitting Free limits", async () => {
+    const threeCategories = [1, 2, 3].map((n) => ({
+      id: n,
+      restaurant: 1,
+      name: `Starter ${n}`,
+      display_order: n,
+      is_active: true,
+    }));
+    const fifteenDishes = Array.from({ length: 15 }, (_, index) => ({
+      id: 200 + index,
+      restaurant: 1,
+      category: 1,
+      name: `Dish ${index + 1}`,
+      price: "120.00",
+      dietary_type: "VEG",
+      is_available_today: true,
+      is_active: true,
+      display_order: index,
+    }));
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([
+          {
+            ...mockStaffRestaurants[0],
+            subscription_tier: "free",
+            plan_status: "free",
+            plan_ended: false,
+          },
+        ]);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
+        return HttpResponse.json(threeCategories);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/items/", () => {
+        return HttpResponse.json(fifteenDishes);
+      })
+    );
+
+    renderStaffAvailability("/staff?restaurant=1");
+
+    expect(
+      await screen.findByText(/You're on the Free Plan \(up to 3 categories & 15 dishes\)/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/has ended/i)).not.toBeInTheDocument();
+  });
+
+  it("allows picking 5 available dishes from Momo after 5+5 in earlier categories with stored unavailable items", async () => {
+    const categories = ["Tea", "Mocktails", "Momo"].map((name, idx) => ({
+      id: idx + 1,
+      restaurant: 1,
+      name,
+      display_order: idx + 1,
+      is_active: true,
+    }));
+
+    let allItems = categories.flatMap((cat) =>
+      Array.from({ length: 10 }, (_, idx) => ({
+        id: cat.id * 100 + idx + 1,
+        restaurant: 1,
+        category: cat.id,
+        name: `${cat.name} Dish ${idx + 1}`,
+        price: "100.00",
+        dietary_type: "VEG",
+        is_available_today: cat.id !== 3 && idx < 5,
+        is_active: true,
+        display_order: idx + 1,
+      }))
+    );
+
+    let lastBulkIds = null;
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json([
+          {
+            ...mockStaffRestaurants[0],
+            subscription_tier: "free",
+            plan_status: "subscription_ended",
+            plan_ended: true,
+          },
+        ]);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/categories/", () => {
+        return HttpResponse.json(categories);
+      }),
+      http.get("http://127.0.0.1:8000/api/staff/items/", () => {
+        return HttpResponse.json(allItems);
+      }),
+      http.post("http://127.0.0.1:8000/api/staff/items/bulk-availability/", async ({ request }) => {
+        const body = await request.json();
+        lastBulkIds = body.item_ids;
+        const idSet = new Set(body.item_ids);
+        allItems = allItems.map((entry) =>
+          idSet.has(entry.id) ? { ...entry, is_available_today: body.is_available_today } : entry
+        );
+        return HttpResponse.json({
+          updated_count: body.item_ids.length,
+          is_available_today: body.is_available_today,
+        });
+      })
+    );
+
+    renderStaffAvailability("/staff?restaurant=1");
+
+    fireEvent.click(await screen.findByRole("button", { name: /Open Momo/i }));
+    const dialog = await screen.findByRole("dialog");
+
+    // 10/15 slots used across 2 categories, so Momo dishes are NOT blocked yet
+    expect(within(dialog).queryByText("Hidden on Free Plan")).not.toBeInTheDocument();
+
+    // Selecting all 10 Momo dishes (10+10 = 20 > 15) flashes alert
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark all available" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Your Pro plan or 30-day free trial has ended/i
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss alert" }));
+
+    // Selecting 5 Momo dishes (5 + 5 + 5 = 15) succeeds cleanly
+    for (let n = 1; n <= 5; n++) {
+      fireEvent.click(within(dialog).getByRole("checkbox", { name: `Select Momo Dish ${n}` }));
+    }
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark 5 available" }));
+
+    await waitFor(() => {
+      expect(lastBulkIds).toEqual([301, 302, 303, 304, 305]);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

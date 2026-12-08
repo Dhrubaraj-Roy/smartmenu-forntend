@@ -5,7 +5,12 @@ import { Link } from "react-router-dom";
 
 import Button from "@/components/Button";
 import RestaurantSelector from "@/components/RestaurantSelector";
-import { getCategoryLimit } from "@/helpers/restaurant";
+import {
+  getCategoryLimit,
+  getDishLimit,
+  getVisibleCategoryIdsOnFreePlan,
+  hasPlanEnded,
+} from "@/helpers/restaurant";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import {
   createStaffCategory,
@@ -142,6 +147,12 @@ const StaffMenuPage = () => {
     );
   }
 
+  const isPlanEnded = hasPlanEnded(activeRestaurant, {
+    categoryCount: categories.length,
+    dishCount: items.length,
+  });
+  const visibleCategoryIds = getVisibleCategoryIdsOnFreePlan(items, categories, activeRestaurant);
+
   return (
     <div className="staff-menu-page">
       <header className="sm-card staff-menu-header no-print">
@@ -168,7 +179,7 @@ const StaffMenuPage = () => {
             <h1 className="sm-card-title">Categories, Dishes &amp; Table QR</h1>
             <p className="sm-card-subtitle">
               Build your menu sections, update dish pricing and dietary tags, and print table QR
-              cards.
+              cards or add ₹50 NFC tags.
             </p>
           </div>
         </div>
@@ -177,8 +188,11 @@ const StaffMenuPage = () => {
       <div className="staff-menu-grid">
         <CategoriesPanel
           key={`categories-${activeRestaurantId}`}
+          restaurant={activeRestaurant}
           categories={categories}
           categoryLimit={getCategoryLimit(activeRestaurant)}
+          visibleCategoryIds={visibleCategoryIds}
+          planEnded={isPlanEnded}
           itemCountByCategory={itemCountByCategory}
           onCreateCategory={(payload) => createCategoryMutation.mutateAsync(payload)}
           onUpdateCategory={(categoryId, payload) =>
@@ -195,8 +209,11 @@ const StaffMenuPage = () => {
 
       <DishesPanel
         key={`dishes-${activeRestaurantId}`}
+        restaurant={activeRestaurant}
         categories={categories}
         items={items}
+        dishLimit={getDishLimit(activeRestaurant)}
+        planEnded={isPlanEnded}
         currency={activeRestaurant.currency || "INR"}
         onCreateItem={(payload) => createItemMutation.mutateAsync(payload)}
         onUpdateItem={(itemId, payload) => updateItemMutation.mutateAsync({ itemId, payload })}

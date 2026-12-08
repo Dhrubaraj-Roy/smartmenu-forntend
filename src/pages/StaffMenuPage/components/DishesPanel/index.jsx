@@ -5,7 +5,9 @@ import Button from "@/components/Button";
 import CategoryGrid from "@/components/CategoryGrid";
 import CategoryModalShell from "@/components/CategoryModalShell";
 import DietaryBadge from "@/components/DietaryBadge";
+import PlanLimitNotice from "@/components/PlanLimitNotice";
 import { formatPrice } from "@/helpers/formatCurrency";
+import { getPlanLimitNotice } from "@/helpers/restaurant";
 import DishForm from "../DishForm";
 import "./styles.css";
 
@@ -102,8 +104,11 @@ const DishManageCard = ({
 };
 
 const DishesPanel = ({
+  restaurant = null,
   categories,
   items,
+  dishLimit = null,
+  planEnded = false,
   currency,
   onCreateItem,
   onUpdateItem,
@@ -112,6 +117,15 @@ const DishesPanel = ({
   isUpdating,
   isDeleting,
 }) => {
+  const hasDishLimit = typeof dishLimit === "number" && dishLimit > 0;
+  const isAtDishLimit = hasDishLimit && items.length >= dishLimit;
+  const limitNotice = getPlanLimitNotice(restaurant, {
+    categoryCount: categories.length,
+    dishCount: items.length,
+    context: "dishes",
+    isEnded: planEnded ? true : undefined,
+  });
+
   const [categoryFilter, setCategoryFilter] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [viewMode, setViewMode] = useState("boxes");
@@ -256,10 +270,15 @@ const DishesPanel = ({
   return (
     <section className="sm-card dishes-panel no-print" aria-labelledby="dishes-heading">
       <div className="dishes-panel__head">
-        <div>
-          <h2 id="dishes-heading" className="dishes-panel__title">
-            Dishes
-          </h2>
+        <div className="dishes-panel__head-copy">
+          <div className="dishes-panel__title-row">
+            <h2 id="dishes-heading" className="dishes-panel__title">
+              Dishes
+            </h2>
+            <span className={`sm-badge ${isAtDishLimit ? "sm-limit-badge" : ""}`.trim()}>
+              {hasDishLimit ? `${items.length} / ${dishLimit} used` : `${items.length} total`}
+            </span>
+          </div>
           <p className="sm-card-subtitle">
             Browse by category box or search to add, edit, price, and organize dishes.
           </p>
@@ -328,7 +347,7 @@ const DishesPanel = ({
           )}
 
           <Button
-            disabled={categories.length === 0}
+            disabled={categories.length === 0 || isAtDishLimit}
             onClick={() => {
               setEditingItemId(null);
               setIsAddOpen((prev) => !prev);
@@ -339,6 +358,13 @@ const DishesPanel = ({
           </Button>
         </div>
       </div>
+
+      {(isAtDishLimit || limitNotice) && (
+        <PlanLimitNotice
+          notice={limitNotice}
+          fallbackMessage={`Free plan limit reached (${dishLimit} of ${dishLimit} dishes). Subscribe to a Pro Plan to add more available dishes.`}
+        />
+      )}
 
       {categories.length === 0 && (
         <p className="dishes-panel__empty">Create a category first before adding dishes.</p>
@@ -429,6 +455,7 @@ const DishesPanel = ({
                 )}
 
                 <Button
+                  disabled={isAtDishLimit}
                   onClick={() => {
                     setEditingItemId(null);
                     setIsModalAddOpen((prev) => !prev);
