@@ -225,4 +225,65 @@ describe("Staff Restaurant Profile & Cloudinary Branding (/staff/restaurant)", (
     ).toHaveAttribute("href", "/subscription");
     expect(screen.getByLabelText("Upload Restaurant Logo")).toBeDisabled();
   });
+
+  it("blocks oversized or multi-thousand-line descriptions and long banner alt text client-side", async () => {
+    let patchCallCount = 0;
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/staff/restaurants/", () => {
+        return HttpResponse.json(mockStaffRestaurants.map((entry) => ({ ...entry })));
+      }),
+      http.patch("http://127.0.0.1:8000/api/staff/restaurants/:id/", () => {
+        patchCallCount += 1;
+        return HttpResponse.json(mockStaffRestaurants[0]);
+      })
+    );
+
+    renderRestaurantProfile();
+
+    const descriptionInput = await screen.findByLabelText("Description");
+    const bannerAltInput = screen.getByLabelText("Banner alt text");
+    const saveButton = screen.getByRole("button", { name: "Save details" });
+
+    // 1. Pasting thousands of lines / > 500 chars fails immediately without an API call
+    const thousandsOfLines = Array.from({ length: 1200 }, (_, i) => `Line ${i + 1}`).join("\n");
+    fireEvent.change(descriptionInput, { target: { value: thousandsOfLines } });
+
+    expect(
+      await screen.findByText("Description must be 500 characters or fewer.")
+    ).toBeInTheDocument();
+    expect(descriptionInput).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(`${thousandsOfLines.length} / 500`)).toBeInTheDocument();
+
+    fireEvent.click(saveButton);
+    expect(patchCallCount).toBe(0);
+
+    // 2. More than 5 lines (even under 500 chars) is also rejected client-side
+    fireEvent.change(descriptionInput, {
+      target: { value: "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6" },
+    });
+    expect(await screen.findByText("Description can have at most 5 lines.")).toBeInTheDocument();
+
+    fireEvent.click(saveButton);
+    expect(patchCallCount).toBe(0);
+
+    // 3. Banner alt exceeding 200 chars is rejected client-side
+    fireEvent.change(descriptionInput, {
+      target: { value: "Line 1\nLine 2\nLine 3\nLine 4\nLine 5" },
+    });
+    fireEvent.change(bannerAltInput, { target: { value: "A".repeat(201) } });
+    fireEvent.click(saveButton);
+
+    expect(
+      await screen.findByText("Banner alt text must be 200 characters or fewer.")
+    ).toBeInTheDocument();
+    expect(patchCallCount).toBe(0);
+
+    // 4. Fixing both fields allows the request to proceed
+    fireEvent.change(bannerAltInput, { target: { value: "A".repeat(200) } });
+    fireEvent.click(saveButton);
+
+    expect(await screen.findByText("Restaurant profile updated successfully.")).toBeInTheDocument();
+    expect(patchCallCount).toBe(1);
+  });
 });
