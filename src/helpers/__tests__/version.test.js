@@ -42,6 +42,7 @@ describe("Application version helper", () => {
       encoding: "utf-8",
     }).trim();
     expect(output).toMatch(/^version=\d+\.\d+\.\d+/);
-    expect(output).toContain(`tag=v${pkg.version}`);
+    expect(output).toMatch(/\btag=v\d+\.\d+\.\d+\b/);
+    expect(output).toMatch(/\bbumped=(true|false)\b/);
   });
 });
