@@ -3,6 +3,16 @@ import { useMemo, useState } from "react";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import { updateStaffRestaurant } from "@/services/menu";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_DESCRIPTION_LINES,
+  getDescriptionLineCount,
+  normalizeDescription,
+  validateBannerAlt,
+  validateCurrency,
+  validateDescription,
+  validateRestaurantDetails,
+} from "./validation";
 import "./styles.css";
 
 const CURRENCY_OPTIONS = [
@@ -33,15 +43,64 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
     return [{ code: current, label: `${current} — Custom currency` }, ...CURRENCY_OPTIONS];
   }, [restaurant?.currency]);
 
+  const normalizedDescription = normalizeDescription(description);
+  const descriptionLength = normalizedDescription.length;
+  const descriptionLineCount = getDescriptionLineCount(normalizedDescription);
+  const isDescriptionOverLimit =
+    descriptionLength > MAX_DESCRIPTION_LENGTH || descriptionLineCount > MAX_DESCRIPTION_LINES;
+
+  const handleDescriptionChange = (event) => {
+    const nextValue = event.target.value;
+    setDescription(nextValue);
+    setSuccessMessage("");
+    const descriptionError = validateDescription(nextValue);
+    setErrors((prev) => ({
+      ...prev,
+      description: descriptionError,
+      form: "",
+    }));
+  };
+
+  const handleCurrencyChange = (event) => {
+    const nextValue = event.target.value;
+    setCurrency(nextValue);
+    setSuccessMessage("");
+    const currencyError = validateCurrency(nextValue);
+    setErrors((prev) => ({
+      ...prev,
+      currency: currencyError,
+      form: "",
+    }));
+  };
+
+  const handleBannerAltChange = (event) => {
+    const nextValue = event.target.value;
+    setBannerAlt(nextValue);
+    setSuccessMessage("");
+    const bannerAltError = validateBannerAlt(nextValue);
+    setErrors((prev) => ({
+      ...prev,
+      banner_alt: bannerAltError,
+      form: "",
+    }));
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setErrors({});
     setSuccessMessage("");
+
+    const clientErrors = validateRestaurantDetails({ description, currency, bannerAlt });
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
+      return;
+    }
+
+    setErrors({});
     setIsSaving(true);
 
     try {
       await updateStaffRestaurant(restaurant.id, {
-        description: description.trim(),
+        description: normalizedDescription,
         currency: currency.trim().toUpperCase(),
         banner_alt: bannerAlt.trim(),
       });
@@ -111,11 +170,34 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
             className="sm-field__input restaurant-details-form__textarea"
             rows={3}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={handleDescriptionChange}
             placeholder="Describe your cuisine, kitchen specialties, or dining vibe…"
             aria-invalid={Boolean(errors.description)}
+            aria-describedby={
+              errors.description
+                ? "restaurant-description-hint restaurant-description-error"
+                : "restaurant-description-hint"
+            }
           />
-          {errors.description && <p className="sm-field__error">{errors.description}</p>}
+          <div className="restaurant-details-form__meta">
+            <span id="restaurant-description-hint">
+              Up to {MAX_DESCRIPTION_LENGTH} characters and {MAX_DESCRIPTION_LINES} lines.
+            </span>
+            <span
+              className={
+                isDescriptionOverLimit
+                  ? "restaurant-details-form__counter restaurant-details-form__counter--error"
+                  : "restaurant-details-form__counter"
+              }
+            >
+              {descriptionLength} / {MAX_DESCRIPTION_LENGTH}
+            </span>
+          </div>
+          {errors.description && (
+            <p id="restaurant-description-error" className="sm-field__error" role="alert">
+              {errors.description}
+            </p>
+          )}
         </div>
 
         <div className="restaurant-details-form__row">
@@ -127,7 +209,7 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
               id="restaurant-currency"
               className="sm-field__input"
               value={currency}
-              onChange={(event) => setCurrency(event.target.value)}
+              onChange={handleCurrencyChange}
               aria-invalid={Boolean(errors.currency)}
             >
               {currencyChoices.map((option) => (
@@ -143,7 +225,7 @@ const RestaurantDetailsForm = ({ restaurant, onRestaurantUpdated }) => {
             id="restaurant-banner-alt"
             label="Banner alt text"
             value={bannerAlt}
-            onChange={(event) => setBannerAlt(event.target.value)}
+            onChange={handleBannerAltChange}
             placeholder="e.g. Hand-painted cafe wall mural"
             error={errors.banner_alt}
           />

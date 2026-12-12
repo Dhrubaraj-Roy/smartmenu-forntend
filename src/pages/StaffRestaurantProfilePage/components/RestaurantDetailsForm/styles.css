@@ -54,6 +54,25 @@
   line-height: 1.5;
 }
 
+.restaurant-details-form__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.restaurant-details-form__counter {
+  font-variant-numeric: tabular-nums;
+}
+
+.restaurant-details-form__counter--error {
+  color: var(--danger-accent);
+  font-weight: 600;
+}
+
 .restaurant-details-form__row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
