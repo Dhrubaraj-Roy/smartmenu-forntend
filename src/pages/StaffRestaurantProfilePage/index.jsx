@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import Button from "@/components/Button";
 import RestaurantSelector from "@/components/RestaurantSelector";
+import TableOrderingToggle from "@/components/TableOrderingToggle";
 import useActiveStaffRestaurant from "@/hooks/useActiveStaffRestaurant";
 import MenuHeader from "@/pages/PublicMenuPage/components/MenuHeader";
 import { menuQueryKeys } from "@/services/menu";
@@ -136,6 +137,22 @@ const StaffRestaurantProfilePage = () => {
         restaurant={activeRestaurant}
         onRestaurantUpdated={handleRestaurantUpdated}
       />
+
+      <section
+        className="sm-card staff-restaurant-ordering-card"
+        aria-labelledby="table-ordering-setting-heading"
+      >
+        <div className="staff-restaurant-ordering-card__copy">
+          <h2 id="table-ordering-setting-heading" className="restaurant-section__title">
+            Table QR Ordering
+          </h2>
+          <p className="sm-card-subtitle">
+            Let guests who scan a table QR code send orders straight to the kitchen. Turn this off
+            anytime to pause table ordering while keeping your digital menu open.
+          </p>
+        </div>
+        <TableOrderingToggle restaurant={activeRestaurant} />
+      </section>
 
       <RestaurantDetailsForm
         key={`details-${activeRestaurant.id}`}

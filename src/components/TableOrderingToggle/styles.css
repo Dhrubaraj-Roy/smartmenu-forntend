@@ -1,0 +1,20 @@
+.table-ordering-toggle {
+  padding: 0.5rem 0.8125rem;
+}
+
+.table-ordering-toggle--paused {
+  background-color: var(--special-bg);
+  border-color: #f59e0b;
+  color: var(--special-text);
+}
+
+.table-ordering-toggle--paused:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+[data-theme="dark"] .table-ordering-toggle--paused {
+  background-color: rgb(69 26 3 / 0.9);
+  border-color: #d97706;
+  color: #fcd34d;
+  backdrop-filter: blur(8px);
+}

@@ -30,6 +30,24 @@ describe("App shell, fallback routes, and ErrorBoundary", () => {
       "href",
       "/staff/register"
     );
+    expect(screen.getByRole("link", { name: /Try Table 1 Ordering/i })).toHaveAttribute(
+      "href",
+      "/menu/demo-restaurant/table/1"
+    );
+    expect(
+      screen.getByRole("heading", { name: "Live Table QR Menus & Ordering" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Kitchen Alerts & Anti-Spam Queue" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Simple-Sum Per-Table Billing" })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Kitchen & Bills/i }));
+    expect(
+      screen.getByRole("heading", { name: "Live Kitchen Queue & Table Bills" })
+    ).toBeInTheDocument();
   });
 
   it("navigates from HomePage Register Staff to subscription plans and redirects plan choice to the under-construction contact page", () => {

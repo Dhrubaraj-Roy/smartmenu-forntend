@@ -10,6 +10,11 @@ const CategoryModal = ({
   categories,
   currency,
   activeFilterLabel,
+  canOrder = false,
+  cartQuantities = {},
+  isCartLimitReached = false,
+  onAddItem,
+  onDecreaseItem,
   onSelectCategory,
   onClose,
 }) => {
@@ -84,7 +89,16 @@ const CategoryModal = ({
       ) : (
         <div className="category-modal__items">
           {sortedAndFilteredItems.map((item) => (
-            <DishCard key={item.id} item={item} currency={currency} />
+            <DishCard
+              key={item.id}
+              item={item}
+              currency={currency}
+              canOrder={canOrder}
+              quantityInCart={cartQuantities[item.id] || 0}
+              isCartLimitReached={isCartLimitReached}
+              onAdd={onAddItem}
+              onDecrease={onDecreaseItem}
+            />
           ))}
         </div>
       )}

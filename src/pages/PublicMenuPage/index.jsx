@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { DoorClosed } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClipboardList, DoorClosed, ShoppingBag } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/Button";
@@ -9,6 +9,7 @@ import MadeByBadge from "@/components/MadeByBadge";
 import SnowfallBackdrop from "@/components/SnowfallBackdrop";
 import { DIETARY_TYPES, DIETARY_LABELS } from "@/constants/dietaryTypes";
 import { shouldShowAttribution } from "@/helpers/restaurant";
+import { formatOrderDishesSummary, getTableOrderStatusMeta } from "@/helpers/tableOrders";
 import { useDebounce } from "@/hooks/useDebounce";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import CategoryModal from "@/pages/PublicMenuPage/components/CategoryModal";
@@ -17,31 +18,132 @@ import MenuHeader from "@/pages/PublicMenuPage/components/MenuHeader";
 import MenuSkeleton from "@/pages/PublicMenuPage/components/MenuSkeleton";
 import SearchResultsView from "@/pages/PublicMenuPage/components/SearchResultsView";
 import SpecialsSpotlight from "@/pages/PublicMenuPage/components/SpecialsSpotlight";
+import TableOrderDrawer from "@/pages/PublicMenuPage/components/TableOrderDrawer";
 import {
   buildLiveSyncQueryOptions,
+  CUSTOMER_ORDER_POLL_INTERVAL_MS,
   fetchPublicMenu,
+  fetchPublicTableOrders,
+  menuQueryKeys,
   PUBLIC_MENU_POLL_INTERVAL_MS,
   recordPublicMenuVisit,
+  submitPublicTableOrder,
+  usePublicMenuRealtimeSync,
 } from "@/services/menu";
 import "./styles.css";
 
 const VALID_DIETARY = new Set(Object.values(DIETARY_TYPES));
+const VALID_TABLE_RE = /^[A-Za-z0-9-]{1,20}$/;
 const VISIT_TTL_MS = 30 * 60 * 1000;
+const TABLE_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_ORDER_TOTAL_ITEMS = 50;
+
+const inMemoryOrderTokens = new Map();
+const inMemoryCarts = new Map();
+
+function generateClientUuid() {
+  if (typeof window !== "undefined" && typeof window.crypto?.randomUUID === "function") {
+    return window.crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+}
 
 function getSessionVisitorToken() {
   try {
     const key = "sm_visitor_token";
     let token = window.sessionStorage.getItem(key);
     if (!token) {
-      token =
-        typeof window.crypto?.randomUUID === "function"
-          ? window.crypto.randomUUID()
-          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      token = generateClientUuid();
       window.sessionStorage.setItem(key, token);
     }
     return token;
   } catch {
     return "";
+  }
+}
+
+function getTableOrderToken(slug, tableNumber) {
+  if (!slug || !tableNumber) {
+    return "";
+  }
+  const key = `sm_table_order_token:${slug}:${tableNumber}`;
+  const now = Date.now();
+
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed?.token &&
+          parsed.token.length >= 16 &&
+          (!parsed.expiresAt || parsed.expiresAt > now)
+        ) {
+          inMemoryOrderTokens.set(key, parsed.token);
+          return parsed.token;
+        }
+      } catch {
+        // Ignore malformed legacy entry and replace below
+      }
+    }
+
+    const legacySessionToken = window.sessionStorage?.getItem(key);
+    const token =
+      legacySessionToken && legacySessionToken.length >= 16
+        ? legacySessionToken
+        : generateClientUuid();
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({ token, expiresAt: now + TABLE_SESSION_TTL_MS })
+    );
+    return token;
+  } catch {
+    const existing = inMemoryOrderTokens.get(key);
+    if (existing && existing.length >= 16) {
+      return existing;
+    }
+    const fallbackToken = generateClientUuid();
+    inMemoryOrderTokens.set(key, fallbackToken);
+    return fallbackToken;
+  }
+}
+
+function loadStoredCart(slug, tableNumber) {
+  if (!slug || !tableNumber) {
+    return [];
+  }
+  const key = `sm_table_cart:${slug}:${tableNumber}`;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) {
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed;
+    }
+    if (Array.isArray(parsed?.items) && (!parsed.expiresAt || parsed.expiresAt > Date.now())) {
+      return parsed.items;
+    }
+    return [];
+  } catch {
+    return inMemoryCarts.get(key) || [];
+  }
+}
+
+function saveStoredCart(slug, tableNumber, items) {
+  if (!slug || !tableNumber) {
+    return;
+  }
+  const key = `sm_table_cart:${slug}:${tableNumber}`;
+  inMemoryCarts.set(key, items);
+  try {
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({ items, expiresAt: Date.now() + TABLE_SESSION_TTL_MS })
+    );
+  } catch {
+    // Keep in-memory copy when storage is unavailable
   }
 }
 
@@ -64,9 +166,15 @@ function countSectionItems(categories = []) {
   return categories.reduce((sum, category) => sum + (category.items?.length || 0), 0);
 }
 
-const PublicMenuPage = () => {
-  const { slug } = useParams();
+const PublicMenuPageContent = () => {
+  const { slug, tableNumber: rawTableNumber } = useParams();
+  const hasTableParam = rawTableNumber !== undefined;
+  const normalizedTableNumber = hasTableParam ? String(rawTableNumber).trim().toUpperCase() : "";
+  const isTableParamValid = !hasTableParam || VALID_TABLE_RE.test(normalizedTableNumber);
+  const activeTableNumber = hasTableParam && isTableParamValid ? normalizedTableNumber : "";
+
   const location = useLocation();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawDietary = searchParams.get("dietary_type") || "";
@@ -80,6 +188,23 @@ const PublicMenuPage = () => {
   const [isHeaderScrolledOut, setIsHeaderScrolledOut] = useState(false);
   const headerSentinelRef = useRef(null);
   const debouncedSearch = useDebounce(searchInput, 250);
+
+  const [cartItems, setCartItems] = useState(() => loadStoredCart(slug, activeTableNumber));
+  const [customerNote, setCustomerNote] = useState("");
+  const [isOrderDrawerOpen, setIsOrderDrawerOpen] = useState(false);
+  const [orderDrawerTab, setOrderDrawerTab] = useState("cart");
+  const [orderSuccessMessage, setOrderSuccessMessage] = useState("");
+  const [orderErrorMessage, setOrderErrorMessage] = useState("");
+  const idempotencyKeyRef = useRef("");
+
+  const orderClientToken = useMemo(
+    () => getTableOrderToken(slug, activeTableNumber),
+    [slug, activeTableNumber]
+  );
+
+  useEffect(() => {
+    saveStoredCart(slug, activeTableNumber, cartItems);
+  }, [slug, activeTableNumber, cartItems]);
 
   useEffect(() => {
     const trimmed = debouncedSearch.trim();
@@ -112,6 +237,12 @@ const PublicMenuPage = () => {
 
   const hasActiveFilters = Boolean(dietaryType || isSpecialOnly || searchInput.trim());
 
+  const { isConnected: isRealtimeConnected } = usePublicMenuRealtimeSync({
+    slug,
+    tableNumber: activeTableNumber,
+    enabled: Boolean(slug) && isTableParamValid,
+  });
+
   const {
     data: menu,
     isLoading,
@@ -122,9 +253,42 @@ const PublicMenuPage = () => {
   } = useQuery({
     queryKey: ["public-menu", slug, queryFilters],
     queryFn: ({ signal }) => fetchPublicMenu(slug, queryFilters, { signal }),
-    enabled: Boolean(slug),
+    enabled: Boolean(slug) && isTableParamValid,
     placeholderData: (previousData) => previousData,
-    ...buildLiveSyncQueryOptions(PUBLIC_MENU_POLL_INTERVAL_MS),
+    ...buildLiveSyncQueryOptions(PUBLIC_MENU_POLL_INTERVAL_MS, {
+      streamConnected: isRealtimeConnected,
+    }),
+  });
+
+  const tableOrdersQuery = useQuery({
+    queryKey: menuQueryKeys.publicTableOrders(slug, activeTableNumber),
+    queryFn: ({ signal }) =>
+      fetchPublicTableOrders(slug, activeTableNumber, orderClientToken, { signal }),
+    enabled: Boolean(slug && activeTableNumber && menu?.slug && orderClientToken),
+    ...buildLiveSyncQueryOptions(CUSTOMER_ORDER_POLL_INTERVAL_MS, {
+      streamConnected: isRealtimeConnected,
+    }),
+  });
+
+  const submitOrderMutation = useMutation({
+    mutationFn: (payload) => submitPublicTableOrder(slug, activeTableNumber, payload),
+    onSuccess: (createdOrder) => {
+      setCartItems([]);
+      setCustomerNote("");
+      idempotencyKeyRef.current = "";
+      setOrderErrorMessage("");
+      setOrderSuccessMessage(
+        `Order #${createdOrder.order_number} sent to the kitchen for Table ${activeTableNumber}!`
+      );
+      setOrderDrawerTab("orders");
+      queryClient.invalidateQueries({
+        queryKey: menuQueryKeys.publicTableOrders(slug, activeTableNumber),
+      });
+    },
+    onError: (err) => {
+      setOrderSuccessMessage("");
+      setOrderErrorMessage(err?.message || "Could not send your order. Please try again.");
+    },
   });
 
   const rawSrc = searchParams.get("src") || "";
@@ -195,6 +359,91 @@ const PublicMenuPage = () => {
   }, [slug, isLoading]);
 
   const isRestaurantOpen = menu?.is_open ?? true;
+  const isTableOrderingEnabled = menu?.table_ordering_enabled ?? true;
+  const canOrderFromTable = Boolean(
+    activeTableNumber && isRestaurantOpen && isTableOrderingEnabled
+  );
+
+  const cartQuantities = useMemo(() => {
+    const map = {};
+    for (const entry of cartItems) {
+      map[entry.id] = entry.quantity;
+    }
+    return map;
+  }, [cartItems]);
+
+  const cartCount = useMemo(
+    () => cartItems.reduce((sum, entry) => sum + entry.quantity, 0),
+    [cartItems]
+  );
+
+  const handleAddItem = useCallback((item) => {
+    idempotencyKeyRef.current = "";
+    setOrderErrorMessage("");
+    setOrderSuccessMessage("");
+    setCartItems((prev) => {
+      const totalQty = prev.reduce((sum, entry) => sum + entry.quantity, 0);
+      if (totalQty >= MAX_ORDER_TOTAL_ITEMS) {
+        return prev;
+      }
+      const existing = prev.find((entry) => entry.id === item.id);
+      if (existing) {
+        return prev.map((entry) =>
+          entry.id === item.id
+            ? { ...entry, quantity: Math.min(MAX_ORDER_TOTAL_ITEMS, entry.quantity + 1) }
+            : entry
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          dietary_type: item.dietary_type,
+          quantity: 1,
+        },
+      ];
+    });
+  }, []);
+
+  const handleDecreaseItem = useCallback((item) => {
+    idempotencyKeyRef.current = "";
+    setOrderErrorMessage("");
+    setCartItems((prev) =>
+      prev
+        .map((entry) => (entry.id === item.id ? { ...entry, quantity: entry.quantity - 1 } : entry))
+        .filter((entry) => entry.quantity > 0)
+    );
+  }, []);
+
+  const handleRemoveCartItem = useCallback((itemId) => {
+    idempotencyKeyRef.current = "";
+    setCartItems((prev) => prev.filter((entry) => entry.id !== itemId));
+  }, []);
+
+  const handleClearCart = useCallback(() => {
+    idempotencyKeyRef.current = "";
+    setCartItems([]);
+  }, []);
+
+  const handleSubmitTableOrder = () => {
+    if (!canOrderFromTable || cartItems.length === 0 || submitOrderMutation.isPending) {
+      return;
+    }
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = generateClientUuid();
+    }
+    submitOrderMutation.mutate({
+      items: cartItems.map((entry) => ({
+        menu_item_id: entry.id,
+        quantity: entry.quantity,
+      })),
+      customer_note: customerNote.trim(),
+      client_token: orderClientToken,
+      idempotency_key: idempotencyKeyRef.current,
+    });
+  };
   const availableCategories = useMemo(() => menu?.available_today || [], [menu]);
   const allCategories = useMemo(() => menu?.all_dishes || [], [menu]);
   const activeCategories = useMemo(() => {
@@ -255,6 +504,23 @@ const PublicMenuPage = () => {
     setSearchParams({}, { replace: true });
   };
 
+  if (hasTableParam && !isTableParamValid) {
+    return (
+      <BrandedCardLayout compact>
+        <span className="sm-badge">Invalid Table Link</span>
+        <h1 className="sm-card-title public-menu-state__title">Invalid table number</h1>
+        <p className="sm-card-subtitle">
+          Please scan the QR code on your table again or browse the general menu.
+        </p>
+        <div className="public-menu-state__actions">
+          <Link to={`/menu/${encodeURIComponent(slug || "")}`} className="sm-btn sm-btn--primary">
+            View restaurant menu
+          </Link>
+        </div>
+      </BrandedCardLayout>
+    );
+  }
+
   if (isLoading) {
     return (
       <main className="public-menu-shell">
@@ -302,8 +568,21 @@ const PublicMenuPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const tableOrdersData = tableOrdersQuery.data || null;
+  const activeOrders = tableOrdersData?.orders || [];
+  const lastPaidBill = tableOrdersData?.last_paid_bill || null;
+  const activeOrdersCount = activeOrders.length;
+  const latestOrder = activeOrders[0] || null;
+  const latestOrderStatusMeta = latestOrder ? getTableOrderStatusMeta(latestOrder.status) : null;
+  const isCartLimitReached = cartCount >= MAX_ORDER_TOTAL_ITEMS;
+  const showFloatingOrderBar = Boolean(
+    activeTableNumber && (cartCount > 0 || activeOrdersCount > 0)
+  );
+
   return (
-    <main className="public-menu-shell">
+    <main
+      className={`public-menu-shell ${showFloatingOrderBar ? "public-menu-shell--with-bar" : ""}`.trim()}
+    >
       <SnowfallBackdrop variant="adaptive" />
       <div className="public-menu-stack">
         <div ref={headerSentinelRef}>
@@ -315,8 +594,92 @@ const PublicMenuPage = () => {
             totalCount={totalCount}
             categoryCount={allCategories.length}
             restaurant={menu}
+            tableNumber={activeTableNumber}
           />
         </div>
+
+        {activeTableNumber && isRestaurantOpen && (
+          <section className="public-menu-table-banner" aria-label="Table ordering active">
+            <div className="public-menu-table-banner__top">
+              <div className="public-menu-table-banner__copy">
+                <h2 className="public-menu-table-banner__title">
+                  Ordering for Table {activeTableNumber}
+                </h2>
+                <p className="public-menu-table-banner__subtitle">
+                  {isTableOrderingEnabled
+                    ? "Tap + Add on any dish available today to send your order to the kitchen."
+                    : "Table ordering is currently paused. You can browse the menu below."}
+                </p>
+              </div>
+              {(activeOrdersCount > 0 || lastPaidBill) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setOrderDrawerTab("orders");
+                    setIsOrderDrawerOpen(true);
+                  }}
+                >
+                  <ClipboardList size={15} aria-hidden="true" />
+                  <span>
+                    {activeOrdersCount > 0 ? `My Orders (${activeOrdersCount})` : "Past Order"}
+                  </span>
+                </Button>
+              )}
+            </div>
+
+            {activeOrdersCount > 0 ? (
+              <div
+                className="public-menu-order-status-strip"
+                role="status"
+                aria-live="polite"
+                aria-label="Live table order status"
+              >
+                {activeOrders.map((order) => {
+                  const statusMeta = getTableOrderStatusMeta(order.status);
+                  const dishesText = formatOrderDishesSummary(order, 3);
+                  return (
+                    <button
+                      key={order.id}
+                      type="button"
+                      className="public-menu-order-status-chip"
+                      onClick={() => {
+                        setOrderDrawerTab("orders");
+                        setIsOrderDrawerOpen(true);
+                      }}
+                    >
+                      <span className={`table-order-status table-order-status--${statusMeta.tone}`}>
+                        Order #{order.order_number} · {statusMeta.label}
+                      </span>
+                      {dishesText && (
+                        <span className="public-menu-order-status-chip__dishes">{dishesText}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              lastPaidBill && (
+                <div className="public-menu-order-status-strip" role="status" aria-live="polite">
+                  <button
+                    type="button"
+                    className="public-menu-order-status-chip"
+                    onClick={() => {
+                      setOrderDrawerTab("orders");
+                      setIsOrderDrawerOpen(true);
+                    }}
+                  >
+                    <span className="table-order-status table-order-status--success">
+                      Previous Visit Settled
+                    </span>
+                    <span className="public-menu-order-status-chip__dishes">
+                      Ready for a new order whenever you are
+                    </span>
+                  </button>
+                </div>
+              )
+            )}
+          </section>
+        )}
 
         {!isRestaurantOpen && (
           <section className="public-menu-closed-banner" role="status" aria-live="polite">
@@ -447,6 +810,11 @@ const PublicMenuPage = () => {
                   categories={activeCategories}
                   currency={menu.currency}
                   searchQuery={urlSearch}
+                  canOrder={canOrderFromTable}
+                  cartQuantities={cartQuantities}
+                  isCartLimitReached={isCartLimitReached}
+                  onAddItem={handleAddItem}
+                  onDecreaseItem={handleDecreaseItem}
                 />
               ) : (
                 <div className="public-menu-browse-flow">
@@ -454,6 +822,11 @@ const PublicMenuPage = () => {
                     <SpecialsSpotlight
                       categories={availableCategories}
                       currency={menu.currency}
+                      canOrder={canOrderFromTable}
+                      cartQuantities={cartQuantities}
+                      isCartLimitReached={isCartLimitReached}
+                      onAddItem={handleAddItem}
+                      onDecreaseItem={handleDecreaseItem}
                       onOpenCategory={(category) => setSelectedCategoryId(category.id)}
                     />
                   )}
@@ -486,9 +859,96 @@ const PublicMenuPage = () => {
         categories={activeCategories}
         currency={menu.currency}
         activeFilterLabel={activeFilterLabel}
+        canOrder={canOrderFromTable}
+        cartQuantities={cartQuantities}
+        isCartLimitReached={isCartLimitReached}
+        onAddItem={handleAddItem}
+        onDecreaseItem={handleDecreaseItem}
         onSelectCategory={(category) => setSelectedCategoryId(category.id)}
         onClose={() => setSelectedCategoryId(null)}
       />
+
+      {showFloatingOrderBar && (
+        <div className="table-order-bar" role="region" aria-label="Table order summary">
+          <div className="table-order-bar__summary">
+            <span className="table-order-bar__title">
+              {cartCount > 0
+                ? `Table ${activeTableNumber} · ${cartCount} ${cartCount === 1 ? "dish" : "dishes"} in cart`
+                : `Table ${activeTableNumber} · Order #${latestOrder.order_number}: ${latestOrderStatusMeta.label}`}
+            </span>
+            <span className="table-order-bar__meta">
+              {cartCount > 0
+                ? activeOrdersCount > 0
+                  ? `${activeOrdersCount} active ${activeOrdersCount === 1 ? "order" : "orders"} · Latest: ${latestOrderStatusMeta.label}`
+                  : "Tap Review Order to send to kitchen"
+                : formatOrderDishesSummary(latestOrder, 3) ||
+                  `${activeOrdersCount} active ${activeOrdersCount === 1 ? "order" : "orders"}`}
+            </span>
+          </div>
+          <div className="table-order-bar__actions">
+            {cartCount > 0 ? (
+              <>
+                {activeOrdersCount > 0 && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setOrderDrawerTab("orders");
+                      setIsOrderDrawerOpen(true);
+                    }}
+                  >
+                    <ClipboardList size={15} aria-hidden="true" />
+                    <span>My Orders ({activeOrdersCount})</span>
+                  </Button>
+                )}
+                <Button
+                  onClick={() => {
+                    setOrderDrawerTab("cart");
+                    setIsOrderDrawerOpen(true);
+                  }}
+                >
+                  <ShoppingBag size={15} aria-hidden="true" />
+                  <span>Review Order</span>
+                </Button>
+              </>
+            ) : (
+              <Button
+                onClick={() => {
+                  setOrderDrawerTab("orders");
+                  setIsOrderDrawerOpen(true);
+                }}
+              >
+                <ClipboardList size={15} aria-hidden="true" />
+                <span>Track Orders ({activeOrdersCount})</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTableNumber && (
+        <TableOrderDrawer
+          isOpen={isOrderDrawerOpen}
+          onClose={() => setIsOrderDrawerOpen(false)}
+          activeTab={orderDrawerTab}
+          onTabChange={setOrderDrawerTab}
+          tableNumber={activeTableNumber}
+          restaurantName={menu.name}
+          cartItems={cartItems}
+          customerNote={customerNote}
+          onCustomerNoteChange={setCustomerNote}
+          onAddItem={handleAddItem}
+          onDecreaseItem={handleDecreaseItem}
+          onRemoveItem={handleRemoveCartItem}
+          onClearCart={handleClearCart}
+          onSubmitOrder={handleSubmitTableOrder}
+          isSubmitting={submitOrderMutation.isPending}
+          isCartLimitReached={isCartLimitReached}
+          maxOrderItems={MAX_ORDER_TOTAL_ITEMS}
+          submitError={orderErrorMessage}
+          submitSuccessMessage={orderSuccessMessage}
+          ordersData={tableOrdersData}
+        />
+      )}
 
       <MadeByBadge
         visible={shouldShowAttribution(menu)}
@@ -497,6 +957,11 @@ const PublicMenuPage = () => {
       />
     </main>
   );
+};
+
+const PublicMenuPage = () => {
+  const { slug, tableNumber } = useParams();
+  return <PublicMenuPageContent key={`${slug || ""}:${tableNumber || ""}`} />;
 };
 
 export default PublicMenuPage;

@@ -3,7 +3,16 @@ import { getCategoryVisual } from "@/helpers/categoryVisuals";
 import DishCard from "@/pages/PublicMenuPage/components/DishCard";
 import "./styles.css";
 
-const SearchResultsView = ({ categories, currency, searchQuery }) => {
+const SearchResultsView = ({
+  categories,
+  currency,
+  searchQuery,
+  canOrder = false,
+  cartQuantities = {},
+  isCartLimitReached = false,
+  onAddItem,
+  onDecreaseItem,
+}) => {
   const totalMatches = categories.reduce((sum, category) => sum + (category.items?.length || 0), 0);
 
   return (
@@ -28,7 +37,16 @@ const SearchResultsView = ({ categories, currency, searchQuery }) => {
 
               <div className="search-results__items">
                 {category.items.map((item) => (
-                  <DishCard key={item.id} item={item} currency={currency} />
+                  <DishCard
+                    key={item.id}
+                    item={item}
+                    currency={currency}
+                    canOrder={canOrder}
+                    quantityInCart={cartQuantities[item.id] || 0}
+                    isCartLimitReached={isCartLimitReached}
+                    onAdd={onAddItem}
+                    onDecrease={onDecreaseItem}
+                  />
                 ))}
               </div>
             </div>

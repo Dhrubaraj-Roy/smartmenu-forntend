@@ -114,22 +114,8 @@ async function refreshAccessToken() {
   }
 }
 
-export async function publicRequest(path, { params, ...options } = {}) {
-  const response = await performFetch(buildApiUrl(path, params), options);
-  const data = await parseResponseBody(response);
-
-  if (!response.ok) {
-    throw apiErrorHandler(response.status, data);
-  }
-
-  return data;
-}
-
-export async function staffRequest(
-  path,
-  { params, headers = {}, _retried = false, ...options } = {}
-) {
-  let accessToken = tokenStorage.getAccessToken();
+export async function ensureStaffAccessToken({ forceRefresh = false } = {}) {
+  let accessToken = forceRefresh ? null : tokenStorage.getAccessToken();
 
   if (!accessToken) {
     if (tokenStorage.getRefreshToken()) {
@@ -145,6 +131,68 @@ export async function staffRequest(
     }
   }
 
+  return accessToken;
+}
+
+export async function publicRequest(path, { params, ...options } = {}) {
+  const response = await performFetch(buildApiUrl(path, params), options);
+  const data = await parseResponseBody(response);
+
+  if (!response.ok) {
+    throw apiErrorHandler(response.status, data);
+  }
+
+  return data;
+}
+
+export async function openEventStreamResponse(
+  path,
+  { params, headers = {}, authenticated = false, signal, _retried = false } = {}
+) {
+  const authHeaders = {};
+  if (authenticated) {
+    const accessToken = await ensureStaffAccessToken({ forceRefresh: _retried });
+    authHeaders.Authorization = `Bearer ${accessToken}`;
+  }
+
+  const response = await performFetch(buildApiUrl(path, params), {
+    method: "GET",
+    signal,
+    headers: {
+      Accept: "text/event-stream",
+      ...authHeaders,
+      ...headers,
+    },
+  });
+
+  if (authenticated && response.status === 401 && !_retried) {
+    return openEventStreamResponse(path, {
+      params,
+      headers,
+      authenticated,
+      signal,
+      _retried: true,
+    });
+  }
+
+  if (authenticated && response.status === 401) {
+    notifyUnauthorized();
+  }
+
+  if (!response.ok) {
+    const data = await parseResponseBody(response);
+    throw apiErrorHandler(response.status, data);
+  }
+
+  return response;
+}
+
+export async function staffRequest(
+  path,
+  { params, headers = {}, _retried = false, ...options } = {}
+) {
+  const accessToken = await ensureStaffAccessToken({ forceRefresh: false });
+
   const response = await performFetch(buildApiUrl(path, params), {
     ...options,
     headers: {
@@ -154,13 +202,8 @@ export async function staffRequest(
   });
 
   if (response.status === 401 && !_retried) {
-    try {
-      await refreshAccessToken();
-      return staffRequest(path, { params, headers, _retried: true, ...options });
-    } catch (error) {
-      notifyUnauthorized();
-      throw error;
-    }
+    await ensureStaffAccessToken({ forceRefresh: true });
+    return staffRequest(path, { params, headers, _retried: true, ...options });
   }
 
   const data = await parseResponseBody(response);
