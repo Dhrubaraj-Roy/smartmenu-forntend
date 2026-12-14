@@ -266,6 +266,9 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
     renderStaffMenu();
 
     const qrSection = await screen.findByRole("region", { name: "Printable Table QR Code" });
+    // Default Table Ordering QR requires a table number before printing/downloading
+    expect(within(qrSection).getByRole("button", { name: /Print QR Card/i })).toBeDisabled();
+    fireEvent.click(within(qrSection).getByRole("tab", { name: /Read-Only Menu QR/i }));
     expect(within(qrSection).getByTitle("QR code for Spice Garden menu")).toBeInTheDocument();
     expect(within(qrSection).getByText(/\/menu\/spice-garden$/)).toBeInTheDocument();
     expect(qrSection.querySelector("svg")).toBeInTheDocument();
@@ -298,7 +301,7 @@ describe("Staff Menu & QR Management (/staff/menu)", () => {
       URL.revokeObjectURL = originalRevokeObjectUrl;
     }
 
-    fireEvent.change(within(qrSection).getByLabelText(/Table label/i), {
+    fireEvent.change(within(qrSection).getByLabelText(/Poster \/ counter label/i), {
       target: { value: "Table 4" },
     });
     expect(within(qrSection).getByText("Table 4")).toBeInTheDocument();

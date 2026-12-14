@@ -14,6 +14,7 @@ const MenuHeader = ({
   totalCount,
   categoryCount,
   restaurant = null,
+  tableNumber = "",
   showThemeToggle = true,
 }) => {
   const isRestaurantOpen = restaurant?.is_open ?? true;
@@ -29,18 +30,25 @@ const MenuHeader = ({
       {hasBanner && <RestaurantBannerBackdrop branding={branding} />}
 
       <div className="menu-header__eyebrow">
-        {isRestaurantOpen ? (
-          <span className="sm-badge sm-badge--success">
-            <span className="menu-header__live-dot" aria-hidden="true" />
-            <UtensilsCrossed size={12} aria-hidden="true" className="menu-header__icon" />
-            <span>{availableCount > 0 ? "Open Now · Live Menu" : "Open Now"}</span>
-          </span>
-        ) : (
-          <span className="sm-badge menu-header__badge--closed">
-            <DoorClosed size={12} aria-hidden="true" className="menu-header__icon" />
-            <span>Closed Now</span>
-          </span>
-        )}
+        <div className="menu-header__badges">
+          {isRestaurantOpen ? (
+            <span className="sm-badge sm-badge--success">
+              <span className="menu-header__live-dot" aria-hidden="true" />
+              <UtensilsCrossed size={12} aria-hidden="true" className="menu-header__icon" />
+              <span>{availableCount > 0 ? "Open Now · Live Menu" : "Open Now"}</span>
+            </span>
+          ) : (
+            <span className="sm-badge menu-header__badge--closed">
+              <DoorClosed size={12} aria-hidden="true" className="menu-header__icon" />
+              <span>Closed Now</span>
+            </span>
+          )}
+          {tableNumber && (
+            <span className="sm-badge menu-header__badge--table">
+              Ordering · Table {tableNumber}
+            </span>
+          )}
+        </div>
         {showThemeToggle && <ThemeToggle />}
       </div>
 

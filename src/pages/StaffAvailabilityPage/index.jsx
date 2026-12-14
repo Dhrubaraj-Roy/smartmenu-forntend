@@ -24,6 +24,7 @@ import {
   menuQueryKeys,
   STAFF_MENU_POLL_INTERVAL_MS,
   toggleItemAvailability,
+  useStaffRealtimeSync,
 } from "@/services/menu";
 import AvailabilityCategoryModal from "./components/AvailabilityCategoryModal";
 import AvailabilityFilters from "./components/AvailabilityFilters";
@@ -93,11 +94,19 @@ const StaffAvailabilityPage = () => {
   const debouncedSearch = useDebounce(searchInput, 250);
   const isMutating = useIsMutating() > 0;
 
+  const { isConnected: isRealtimeConnected } = useStaffRealtimeSync({
+    restaurantId: activeRestaurantId,
+    enabled: activeRestaurantId !== null,
+  });
+
   const categoriesQuery = useQuery({
     queryKey: menuQueryKeys.staffCategories(activeRestaurantId),
     queryFn: ({ signal }) => fetchStaffCategories(activeRestaurantId, { signal }),
     enabled: activeRestaurantId !== null,
-    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, {
+      paused: isMutating,
+      streamConnected: isRealtimeConnected,
+    }),
   });
 
   const itemFilters = useMemo(() => {
@@ -126,7 +135,10 @@ const StaffAvailabilityPage = () => {
     queryFn: ({ signal }) => fetchStaffItems(itemFilters, { signal }),
     enabled: activeRestaurantId !== null,
     placeholderData: (previousData) => previousData,
-    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, { paused: isMutating }),
+    ...buildLiveSyncQueryOptions(STAFF_MENU_POLL_INTERVAL_MS, {
+      paused: isMutating,
+      streamConnected: isRealtimeConnected,
+    }),
   });
 
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);

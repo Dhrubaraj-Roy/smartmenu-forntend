@@ -1,4 +1,4 @@
-import { Check, QrCode, Smartphone, SmartphoneNfc, Sparkles } from "lucide-react";
+import { BellRing, Check, QrCode, Smartphone, SmartphoneNfc, Sparkles } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useMemo, useState } from "react";
 
@@ -109,6 +109,18 @@ const HeroShowcase = () => {
           >
             <Sparkles size={14} aria-hidden="true" />
             <span>Staff Live Board</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "kitchen"}
+            className={`hero-showcase__tab ${
+              activeTab === "kitchen" ? "hero-showcase__tab--active" : ""
+            }`}
+            onClick={() => setActiveTab("kitchen")}
+          >
+            <BellRing size={14} aria-hidden="true" />
+            <span>Kitchen &amp; Bills</span>
           </button>
           <button
             type="button"
@@ -280,6 +292,67 @@ const HeroShowcase = () => {
             <span>Changes reflect immediately on the Customer QR Menu tab.</span>
           </p>
         </div>
+      ) : activeTab === "kitchen" ? (
+        <div
+          className="hero-showcase__body"
+          role="tabpanel"
+          aria-label="Kitchen and billing preview"
+        >
+          <div className="hero-showcase__menu-head">
+            <div>
+              <span className="hero-showcase__eyebrow">Staff Portal · /staff/kitchen</span>
+              <h2 className="hero-showcase__restaurant">Live Kitchen Queue &amp; Table Bills</h2>
+            </div>
+            <span className="sm-badge sm-badge--success">
+              <BellRing size={12} aria-hidden="true" />
+              <span className="hero-showcase__sync-label">Sound Alerts On</span>
+            </span>
+          </div>
+
+          <ul className="hero-showcase__list">
+            <li className="hero-showcase__item">
+              <div className="hero-showcase__item-info">
+                <div className="hero-showcase__item-top">
+                  <span className="hero-showcase__item-name">Table 04 · Order #12</span>
+                  <span className="hero-showcase__special-tag">New Order</span>
+                </div>
+                <span className="hero-showcase__item-cat">
+                  2× Charred Paneer Tikka, 1× Steamed Herb Momos
+                </span>
+              </div>
+              <div className="hero-showcase__item-right">
+                <span className="hero-showcase__price">{formatCompactPrice(710)}</span>
+                <span className="hero-showcase__availability hero-showcase__availability--in">
+                  Accept / Reject
+                </span>
+              </div>
+            </li>
+            <li className="hero-showcase__item">
+              <div className="hero-showcase__item-info">
+                <div className="hero-showcase__item-top">
+                  <span className="hero-showcase__item-name">Table 04 · Simple-Sum Bill</span>
+                </div>
+                <span className="hero-showcase__item-cat">
+                  2 accepted orders combined · No extra tax calculation
+                </span>
+              </div>
+              <div className="hero-showcase__item-right">
+                <span className="hero-showcase__price">{formatCompactPrice(1050)}</span>
+                <span className="hero-showcase__availability hero-showcase__availability--in">
+                  Mark as Paid
+                </span>
+              </div>
+            </li>
+          </ul>
+
+          <p className="hero-showcase__hint">
+            <BellRing size={13} aria-hidden="true" />
+            <span>
+              Accepted orders join the table&apos;s bill automatically; repeated declines pause spam
+              senders for 6 hours.
+            </span>
+          </p>
+        </div>
       ) : activeTab === "qr" ? (
         <div
           className="hero-showcase__body"
@@ -288,14 +361,16 @@ const HeroShowcase = () => {
         >
           <LiveMenuQrCard
             restaurantName="Spice Garden Kitchen"
-            qrValue="https://smartmenu.app/menu/spice-garden?src=qr"
-            tableLabel="Table 04"
+            qrValue="https://smartmenu.app/menu/spice-garden/table/4?src=qr"
+            tableLabel="Table 04 Ordering QR"
             qrSize={152}
             compact
           />
           <p className="hero-showcase__hint">
             <QrCode size={13} aria-hidden="true" />
-            <span>Print ready from your Staff Portal—or pair with ₹50 tap-to-open NFC tags.</span>
+            <span>
+              Print per-table Ordering QRs or Read-Only Menu QRs—or pair with ₹50 NFC tags.
+            </span>
           </p>
         </div>
       ) : (

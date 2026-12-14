@@ -4,6 +4,7 @@ import HomePage from "@/pages/HomePage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import PublicMenuPage from "@/pages/PublicMenuPage";
 import StaffAvailabilityPage from "@/pages/StaffAvailabilityPage";
+import StaffKitchenPage from "@/pages/StaffKitchenPage";
 import StaffMenuPage from "@/pages/StaffMenuPage";
 import StaffProfilePage from "@/pages/StaffProfilePage";
 import StaffRestaurantProfilePage from "@/pages/StaffRestaurantProfilePage";
@@ -18,6 +19,10 @@ export const routes = [
   },
   {
     path: "/menu/:slug",
+    element: <PublicMenuPage />,
+  },
+  {
+    path: "/menu/:slug/table/:tableNumber",
     element: <PublicMenuPage />,
   },
   {
@@ -50,6 +55,10 @@ export const routes = [
           {
             index: true,
             element: <StaffAvailabilityPage />,
+          },
+          {
+            path: "kitchen",
+            element: <StaffKitchenPage />,
           },
           {
             path: "menu",

@@ -20,6 +20,7 @@ export const mockStaffRestaurants = [
     currency: "INR",
     is_active: true,
     is_open: true,
+    table_ordering_enabled: true,
     logo_url: "",
     banner_desktop_url: "",
     banner_mobile_url: "",
@@ -35,6 +36,7 @@ export const mockStaffRestaurants = [
     currency: "USD",
     is_active: true,
     is_open: true,
+    table_ordering_enabled: true,
     logo_url: "",
     banner_desktop_url: "",
     banner_mobile_url: "",
@@ -398,6 +400,10 @@ export const defaultHandlers = [
       currency: body?.currency ? String(body.currency).toUpperCase() : restaurant.currency,
       banner_alt: body?.banner_alt ?? restaurant.banner_alt,
       is_open: typeof body?.is_open === "boolean" ? body.is_open : restaurant.is_open,
+      table_ordering_enabled:
+        typeof body?.table_ordering_enabled === "boolean"
+          ? body.table_ordering_enabled
+          : (restaurant.table_ordering_enabled ?? true),
     });
   }),
 
@@ -579,6 +585,61 @@ export const defaultHandlers = [
     }
     return new HttpResponse(null, { status: 204 });
   }),
+
+  http.get("http://127.0.0.1:8000/api/menu/:slug/table/:tableNumber/orders/", ({ params }) => {
+    if (!mockPublicMenuCatalog[params.slug]) {
+      return HttpResponse.json(
+        { detail: "No Restaurant matches the given query." },
+        { status: 404 }
+      );
+    }
+    return HttpResponse.json({
+      table_number: String(params.tableNumber).toUpperCase(),
+      active_bill: null,
+      last_paid_bill: null,
+      orders: [],
+    });
+  }),
+
+  http.get("http://127.0.0.1:8000/api/staff/orders/summary/", ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    return HttpResponse.json({
+      pending_count: 0,
+      preparing_count: 0,
+      ready_count: 0,
+      active_count: 0,
+      open_bills_count: 0,
+      latest_pending_orders: [],
+    });
+  }),
+
+  http.get("http://127.0.0.1:8000/api/staff/orders/", ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    return HttpResponse.json([]);
+  }),
+
+  http.get("http://127.0.0.1:8000/api/staff/bills/", ({ request }) => {
+    if (!isValidStaffAuth(request)) {
+      return HttpResponse.json({ detail: "Unauthorized." }, { status: 401 });
+    }
+    return HttpResponse.json([]);
+  }),
+
+  http.get("http://127.0.0.1:8000/api/menu/:slug/events/", () =>
+    HttpResponse.json({ detail: "SSE stream mocked offline by default." }, { status: 404 })
+  ),
+
+  http.get("http://127.0.0.1:8000/api/menu/:slug/table/:tableNumber/events/", () =>
+    HttpResponse.json({ detail: "SSE stream mocked offline by default." }, { status: 404 })
+  ),
+
+  http.get("http://127.0.0.1:8000/api/staff/events/", () =>
+    HttpResponse.json({ detail: "SSE stream mocked offline by default." }, { status: 404 })
+  ),
 ];
 
 export const server = setupServer(...defaultHandlers);
