@@ -2,10 +2,20 @@ import { Sparkles } from "lucide-react";
 
 import DietaryBadge from "@/components/DietaryBadge";
 import { formatPrice } from "@/helpers/formatCurrency";
+import DishQuantityControl from "@/pages/PublicMenuPage/components/DishQuantityControl";
 import "./styles.css";
 
-const DishCard = ({ item, currency }) => {
+const DishCard = ({
+  item,
+  currency,
+  canOrder = false,
+  quantityInCart = 0,
+  isCartLimitReached = false,
+  onAdd,
+  onDecrease,
+}) => {
   const isUnavailable = item.is_available_today === false;
+  const showOrderControls = canOrder && !isUnavailable;
 
   return (
     <article className={`dish-card ${isUnavailable ? "dish-card--unavailable" : ""}`.trim()}>
@@ -25,7 +35,18 @@ const DishCard = ({ item, currency }) => {
         {item.description && <p className="dish-card__description">{item.description}</p>}
       </div>
 
-      <div className="dish-card__price">{formatPrice(item.price, currency)}</div>
+      <div className="dish-card__aside">
+        <div className="dish-card__price">{formatPrice(item.price, currency)}</div>
+        {showOrderControls && (
+          <DishQuantityControl
+            item={item}
+            quantity={quantityInCart}
+            isAddDisabled={isCartLimitReached}
+            onAdd={onAdd}
+            onDecrease={onDecrease}
+          />
+        )}
+      </div>
     </article>
   );
 };

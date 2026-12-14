@@ -1,6 +1,8 @@
 import {
+  BellRing,
   Palette,
   QrCode,
+  Receipt,
   ShieldCheck,
   SlidersHorizontal,
   SmartphoneNfc,
@@ -22,15 +24,27 @@ import "./styles.css";
 const FEATURES = [
   {
     icon: QrCode,
-    title: "Live Table QR Menus",
+    title: "Live Table QR Menus & Ordering",
     description:
-      "Diners scan once to browse Available Today first and All Dishes below—with dietary, special, and instant search filters.",
+      "Diners scan a general menu QR to browse Available Today and All Dishes—or scan a table-specific QR to order available dishes right from their seat with live status updates.",
+  },
+  {
+    icon: BellRing,
+    title: "Kitchen Alerts & Anti-Spam Queue",
+    description:
+      "New table orders ring in your Staff Portal Kitchen tab with sound alerts. Accept to start cooking or Reject unverified orders—with automatic 6-hour cooldowns on repeated declines.",
+  },
+  {
+    icon: Receipt,
+    title: "Simple-Sum Per-Table Billing",
+    description:
+      "Multiple rounds from the same table automatically combine into one clear unpaid bill (simple sum of dish prices, zero GST math) until staff mark it paid after checkout.",
   },
   {
     icon: Zap,
-    title: "1-Tap Availability Control",
+    title: "1-Tap Availability & Ordering Switch",
     description:
-      "Kitchen or floor staff flip sold-out items on or off in seconds, individually or in bulk, from any phone or laptop.",
+      "Kitchen or floor staff flip sold-out dishes on or off in seconds, or pause table QR ordering anytime with one switch to keep the menu view-only.",
   },
   {
     icon: SmartphoneNfc,
@@ -49,21 +63,21 @@ const FEATURES = [
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Choose a plan & register",
+    title: "Set up menu & table QR cards",
     description:
-      "Start on the Free plan or pick Monthly/Yearly below, then send your restaurant details via WhatsApp, email, or phone.",
+      "Start on the Free plan or Pro trial, organize categories in your Staff Portal, and print per-table Ordering QR cards (or read-only menu QRs) alongside ₹50 NFC tags.",
   },
   {
     step: "02",
-    title: "Add dishes, QR & NFC tags",
+    title: "Guests scan & order from table",
     description:
-      "Sign in to your Staff Portal to organize categories, print table QR cards, or contact us to add ₹50 NFC tags for instant tap-to-open tables.",
+      "Guests only see dishes Available Today, add items to their table order, and track live kitchen status right on the menu page without installing any app.",
   },
   {
     step: "03",
-    title: "Update availability live",
+    title: "Kitchen cooks & settles one bill",
     description:
-      "Toggle daily specials or sold-out items before guests order—no static PDFs, no reprinting.",
+      "Kitchen staff get an instant alert, accept or decline orders in one tap, and mark each table's combined simple-sum bill paid when guests finish dining.",
   },
 ];
 
@@ -139,7 +153,7 @@ const HomePage = () => {
             <span className="landing-hero__pill">
               <span className="landing-hero__pill-dot" aria-hidden="true" />
               <SlidersHorizontal size={13} aria-hidden="true" />
-              <span>Show Dishes Available Right Now · QR &amp; NFC</span>
+              <span>Live Menus · Table QR Ordering · Kitchen Bills</span>
             </span>
 
             <h1 id="landing-hero-heading" className="landing-hero__title">
@@ -149,17 +163,18 @@ const HomePage = () => {
             <div className="landing-hero__goal">
               <Zap size={15} className="landing-hero__goal-icon" aria-hidden="true" />
               <span>
-                Core Promise: Show guests <strong>only what&apos;s cooking right now</strong> — hide
-                sold-out dishes in 1 tap.
+                Core Promise: Show guests <strong>only what&apos;s cooking right now</strong> — plus
+                direct <strong>Table QR ordering &amp; live kitchen alerts</strong> when you turn it
+                on.
               </span>
             </div>
 
             <p className="landing-hero__subtitle">
-              Customers scan a table QR code or tap an NFC tag to open your restaurant&apos;s live
-              menu link and see{" "}
-              <strong className="landing-hero__highlight">dishes available right now</strong>—no app
-              installs, no zooming PDFs. Restaurant staff sign in from any phone to toggle
-              availability and open or close service in seconds.
+              Customers scan a table QR code or tap an NFC tag to browse{" "}
+              <strong className="landing-hero__highlight">dishes available right now</strong> and
+              optionally order straight from their table—no app installs, no zooming PDFs. Kitchen
+              staff receive live sound-alerted orders, manage one simple bill per table, or switch
+              table ordering on and off in a single tap.
             </p>
 
             <div className="landing-hero__actions">
@@ -175,11 +190,15 @@ const HomePage = () => {
                 <QrCode size={16} aria-hidden="true" />
                 <span>Preview Demo Live Menu</span>
               </Link>
+              <Link to="/menu/demo-restaurant/table/1" className="sm-btn sm-btn--outline">
+                <BellRing size={16} aria-hidden="true" />
+                <span>Try Table 1 Ordering</span>
+              </Link>
             </div>
 
             <ul className="landing-hero__meta" aria-label="Platform highlights">
               <li>Zero app install for guests</li>
-              <li>QR + NFC tag combo at ₹50/tag</li>
+              <li>Table QR ordering + kitchen alerts</li>
               <li>Free starter plan included</li>
             </ul>
           </div>

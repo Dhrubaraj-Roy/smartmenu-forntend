@@ -72,8 +72,15 @@
   color: var(--text-secondary);
 }
 
-.dish-card__price {
+.dish-card__aside {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.dish-card__price {
   font-size: 0.9375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

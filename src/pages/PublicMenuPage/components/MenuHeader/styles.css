@@ -52,6 +52,20 @@
   margin-bottom: 0.75rem;
 }
 
+.menu-header__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.menu-header__badge--table {
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
 .menu-header__badge--closed {
   background-color: var(--danger-bg);
   border: 1px solid var(--danger-border);

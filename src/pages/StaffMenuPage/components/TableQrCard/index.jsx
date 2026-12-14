@@ -1,10 +1,15 @@
 import {
+  AlertCircle,
+  ArrowRight,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
+  Eye,
   MessageCircle,
   Printer,
+  QrCode,
   SmartphoneNfc,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -18,9 +23,23 @@ import { buildNfcTagInquiryUrl } from "@/constants/subscriptionPlans";
 import { buildQrCardSvg } from "@/helpers/qrCardExport";
 import "./styles.css";
 
+function getNextTableNumber(current) {
+  if (!current) {
+    return "1";
+  }
+  const match = current.match(/^(.*?)(\d+)$/);
+  if (!match) {
+    return "";
+  }
+  const [, prefix, digits] = match;
+  return `${prefix}${Number(digits) + 1}`;
+}
+
 const TableQrCard = ({ restaurant }) => {
   const location = useLocation();
   const qrWrapperRef = useRef(null);
+  const [qrMode, setQrMode] = useState("table");
+  const [tableNumber, setTableNumber] = useState("");
   const [tableLabel, setTableLabel] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -28,12 +47,33 @@ const TableQrCard = ({ restaurant }) => {
     return null;
   }
 
+  const isTableMode = qrMode === "table";
+  const isTableOrderingEnabled = restaurant.table_ordering_enabled ?? true;
+  const sanitizedTableNumber = tableNumber
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "")
+    .slice(0, 20);
+  const hasValidTableNumber = Boolean(sanitizedTableNumber);
+  const isActionReady = !isTableMode || hasValidTableNumber;
+
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const publicPath = `/menu/${restaurant.slug}`;
+  const publicPath =
+    isTableMode && hasValidTableNumber
+      ? `/menu/${restaurant.slug}/table/${encodeURIComponent(sanitizedTableNumber)}`
+      : `/menu/${restaurant.slug}`;
   const publicUrl = `${origin}${publicPath}`;
   const qrUrl = `${publicUrl}?src=qr`;
+  const effectiveTableLabel = isTableMode
+    ? tableLabel.trim() || (hasValidTableNumber ? `Table ${sanitizedTableNumber}` : "")
+    : tableLabel.trim();
+
+  const nextTableSuggestion = isTableMode ? getNextTableNumber(sanitizedTableNumber) : "";
 
   const handleCopyLink = async () => {
+    if (!isActionReady) {
+      return;
+    }
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
@@ -42,6 +82,9 @@ const TableQrCard = ({ restaurant }) => {
   };
 
   const handleDownloadSvg = () => {
+    if (!isActionReady) {
+      return;
+    }
     const svgEl = qrWrapperRef.current?.querySelector("svg");
     if (!svgEl) {
       return;
@@ -50,7 +93,7 @@ const TableQrCard = ({ restaurant }) => {
     const svgMarkup = buildQrCardSvg({
       qrSvgElement: svgEl,
       restaurantName: restaurant.name,
-      tableLabel,
+      tableLabel: effectiveTableLabel,
       displayUrl: publicUrl,
     });
     if (!svgMarkup) {
@@ -62,11 +105,22 @@ const TableQrCard = ({ restaurant }) => {
 
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `${restaurant.slug}-menu-qr.svg`;
+    anchor.download =
+      isTableMode && hasValidTableNumber
+        ? `${restaurant.slug}-table-${sanitizedTableNumber.toLowerCase()}-qr.svg`
+        : `${restaurant.slug}-menu-qr.svg`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const handleNextTable = () => {
+    if (!nextTableSuggestion) {
+      return;
+    }
+    setTableNumber(nextTableSuggestion);
+    setTableLabel("");
   };
 
   return (
@@ -77,47 +131,129 @@ const TableQrCard = ({ restaurant }) => {
             Printable Table QR Code
           </h2>
           <p className="sm-card-subtitle">
-            Customers who scan this QR code go directly to your live daily menu.
+            Choose whether this QR code lets guests order from a table or opens a read-only menu.
           </p>
         </div>
       </div>
 
-      <div className="table-qr-panel__label-input no-print">
+      <div
+        className="sm-segmented-tabs table-qr-modes no-print"
+        role="tablist"
+        aria-label="QR code mode"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isTableMode}
+          className={`sm-segmented-tab ${isTableMode ? "sm-segmented-tab--active" : ""}`.trim()}
+          onClick={() => setQrMode("table")}
+        >
+          <QrCode size={15} aria-hidden="true" />
+          <span>Table Ordering QR</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isTableMode}
+          className={`sm-segmented-tab ${!isTableMode ? "sm-segmented-tab--active" : ""}`.trim()}
+          onClick={() => setQrMode("general")}
+        >
+          <Eye size={15} aria-hidden="true" />
+          <span>Read-Only Menu QR</span>
+        </button>
+      </div>
+
+      <div className="table-qr-panel__inputs no-print">
+        {isTableMode && (
+          <Input
+            id="qr-table-number"
+            label="Table number (required for ordering)"
+            placeholder="e.g. 5 or A1"
+            value={tableNumber}
+            onChange={(event) => setTableNumber(event.target.value)}
+          />
+        )}
         <Input
           id="qr-table-label"
-          label="Table label for tent card (optional)"
-          placeholder="e.g. Table 4 or Counter"
+          label={
+            isTableMode ? "Custom tent card label (optional)" : "Poster / counter label (optional)"
+          }
+          placeholder={isTableMode ? "e.g. Table 5 or Patio" : "e.g. Counter or Takeaway"}
           value={tableLabel}
           onChange={(event) => setTableLabel(event.target.value)}
         />
       </div>
 
+      {isTableMode ? (
+        !hasValidTableNumber ? (
+          <div className="table-qr-notice table-qr-notice--warning no-print" role="status">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>
+              Enter a <strong>table number</strong> above to generate a Table Ordering QR. Without a
+              table number, guests can only view the menu (read-only).
+            </span>
+          </div>
+        ) : !isTableOrderingEnabled ? (
+          <div className="table-qr-notice table-qr-notice--warning no-print" role="status">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>
+              Table ordering is currently turned <strong>Off</strong> in Kitchen &amp; Bills. Table{" "}
+              {sanitizedTableNumber} QR will stay read-only until you turn Table Orders back On.
+            </span>
+          </div>
+        ) : (
+          <div className="table-qr-notice table-qr-notice--ready no-print" role="status">
+            <CheckCircle2 size={16} aria-hidden="true" />
+            <span>
+              <strong>Table {sanitizedTableNumber} Ordering QR ready</strong> — guests who scan this
+              code can place orders directly to your kitchen.
+            </span>
+          </div>
+        )
+      ) : (
+        <div className="table-qr-notice table-qr-notice--readonly no-print" role="status">
+          <Eye size={16} aria-hidden="true" />
+          <span>
+            <strong>Read-Only Menu QR</strong> — guests can browse dishes and prices, but cannot
+            place orders (best for posters, flyers, or Instagram).
+          </span>
+        </div>
+      )}
+
       <LiveMenuQrCard
         restaurantName={restaurant.name}
         qrValue={qrUrl}
         displayUrl={publicUrl}
-        tableLabel={tableLabel}
+        tableLabel={effectiveTableLabel}
         qrWrapperRef={qrWrapperRef}
         qrSize={184}
       />
 
       <div className="table-qr-panel__actions no-print">
-        <Button onClick={() => window.print()}>
+        <Button onClick={() => window.print()} disabled={!isActionReady}>
           <Printer size={16} aria-hidden="true" />
           <span>Print QR Card</span>
         </Button>
-        <Button variant="secondary" onClick={handleDownloadSvg}>
+        <Button variant="secondary" onClick={handleDownloadSvg} disabled={!isActionReady}>
           <Download size={16} aria-hidden="true" />
           <span>Download QR Card</span>
         </Button>
-        <Button variant="secondary" onClick={handleCopyLink}>
+        <Button variant="secondary" onClick={handleCopyLink} disabled={!isActionReady}>
           {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
           <span>{copied ? "Copied!" : "Copy link"}</span>
         </Button>
-        <Link to={publicPath} className="table-qr-panel__link" target="_blank" rel="noreferrer">
-          <span>Open menu</span>
-          <ExternalLink size={14} aria-hidden="true" />
-        </Link>
+        {isTableMode && hasValidTableNumber && nextTableSuggestion && (
+          <Button variant="secondary" onClick={handleNextTable}>
+            <span>Next: Table {nextTableSuggestion}</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Button>
+        )}
+        {isActionReady && (
+          <Link to={publicPath} className="table-qr-panel__link" target="_blank" rel="noreferrer">
+            <span>Open menu</span>
+            <ExternalLink size={14} aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
       <div className="qr-nfc-promo no-print">
