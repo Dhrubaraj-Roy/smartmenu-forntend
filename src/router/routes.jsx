@@ -11,73 +11,79 @@ import StaffRestaurantProfilePage from "@/pages/StaffRestaurantProfilePage";
 import SubscriptionContactPage from "@/pages/SubscriptionContactPage";
 import SubscriptionPage from "@/pages/SubscriptionPage";
 import PrivateRoute from "@/router/PrivateRoute";
+import RootLayout from "@/router/RootLayout";
 
 export const routes = [
   {
-    path: "/",
-    element: <HomePage />,
-  },
-  {
-    path: "/menu/:slug",
-    element: <PublicMenuPage />,
-  },
-  {
-    path: "/menu/:slug/table/:tableNumber",
-    element: <PublicMenuPage />,
-  },
-  {
-    path: "/staff/login",
-    element: <AuthPage />,
-  },
-  {
-    path: "/staff/register",
-    element: <SubscriptionPage />,
-  },
-  {
-    path: "/staff/register/contact",
-    element: <SubscriptionContactPage />,
-  },
-  {
-    path: "/subscription",
-    element: <SubscriptionPage />,
-  },
-  {
-    path: "/subscription/contact",
-    element: <SubscriptionContactPage />,
-  },
-  {
-    element: <PrivateRoute />,
+    element: <RootLayout />,
     children: [
       {
-        path: "/staff",
-        element: <StaffLayout />,
+        path: "/",
+        element: <HomePage />,
+      },
+      {
+        path: "/menu/:slug",
+        element: <PublicMenuPage />,
+      },
+      {
+        path: "/menu/:slug/table/:tableNumber",
+        element: <PublicMenuPage />,
+      },
+      {
+        path: "/staff/login",
+        element: <AuthPage />,
+      },
+      {
+        path: "/staff/register",
+        element: <SubscriptionPage />,
+      },
+      {
+        path: "/staff/register/contact",
+        element: <SubscriptionContactPage />,
+      },
+      {
+        path: "/subscription",
+        element: <SubscriptionPage />,
+      },
+      {
+        path: "/subscription/contact",
+        element: <SubscriptionContactPage />,
+      },
+      {
+        element: <PrivateRoute />,
         children: [
           {
-            index: true,
-            element: <StaffAvailabilityPage />,
-          },
-          {
-            path: "kitchen",
-            element: <StaffKitchenPage />,
-          },
-          {
-            path: "menu",
-            element: <StaffMenuPage />,
-          },
-          {
-            path: "restaurant",
-            element: <StaffRestaurantProfilePage />,
-          },
-          {
-            path: "profile",
-            element: <StaffProfilePage />,
+            path: "/staff",
+            element: <StaffLayout />,
+            children: [
+              {
+                index: true,
+                element: <StaffAvailabilityPage />,
+              },
+              {
+                path: "kitchen",
+                element: <StaffKitchenPage />,
+              },
+              {
+                path: "menu",
+                element: <StaffMenuPage />,
+              },
+              {
+                path: "restaurant",
+                element: <StaffRestaurantProfilePage />,
+              },
+              {
+                path: "profile",
+                element: <StaffProfilePage />,
+              },
+            ],
           },
         ],
       },
+      {
+        path: "*",
+        element: <NotFoundPage />,
+      },
     ],
-  },
-  {
-    path: "*",
-    element: <NotFoundPage />,
   },
 ];
