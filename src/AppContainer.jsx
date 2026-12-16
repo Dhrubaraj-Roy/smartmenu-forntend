@@ -1,7 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
-import BackendWakeupLoader from "@/components/BackendWakeupLoader";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import AuthProvider from "@/context/AuthProvider";
 import ThemeProvider from "@/context/ThemeProvider";
@@ -14,10 +13,7 @@ const AppContainer = ({ children }) => {
     <ErrorBoundary>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            {children}
-            <BackendWakeupLoader />
-          </AuthProvider>
+          <AuthProvider>{children}</AuthProvider>
         </QueryClientProvider>
       </ThemeProvider>
     </ErrorBoundary>
