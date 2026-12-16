@@ -1,6 +1,7 @@
 import { apiURL } from "@/helpers/env";
 import { ApiError, apiErrorHandler } from "@/helpers/errorHandlers";
 import { tokenStorage } from "@/helpers/tokenStorage";
+import { beginBackendRequest } from "@/services/backendWakeup";
 
 let refreshPromise = null;
 let onUnauthorizedCallback = null;
@@ -49,7 +50,10 @@ async function parseResponseBody(response) {
   return text || null;
 }
 
-async function performFetch(url, { method = "GET", body, headers = {}, signal } = {}) {
+async function performFetch(
+  url,
+  { method = "GET", body, headers = {}, signal, trackWakeup = true } = {}
+) {
   const finalHeaders = {
     Accept: "application/json",
     ...headers,
@@ -61,13 +65,18 @@ async function performFetch(url, { method = "GET", body, headers = {}, signal } 
     serializedBody = JSON.stringify(body);
   }
 
+  const finishWakeup = beginBackendRequest({ trackWakeup });
+  let responded = false;
+
   try {
-    return await fetch(url, {
+    const response = await fetch(url, {
       method,
       headers: finalHeaders,
       body: serializedBody,
       signal,
     });
+    responded = response.status < 500;
+    return response;
   } catch (error) {
     if (error?.name === "AbortError") {
       throw error;
@@ -75,6 +84,8 @@ async function performFetch(url, { method = "GET", body, headers = {}, signal } 
     throw new ApiError("Unable to reach the server. Please check your connection.", {
       status: 0,
     });
+  } finally {
+    finishWakeup({ responded });
   }
 }
 
@@ -158,6 +169,7 @@ export async function openEventStreamResponse(
   const response = await performFetch(buildApiUrl(path, params), {
     method: "GET",
     signal,
+    trackWakeup: false,
     headers: {
       Accept: "text/event-stream",
       ...authHeaders,
