@@ -70,6 +70,7 @@ export function fetchPublicMenu(slug, filters = {}, { signal } = {}) {
 export function recordPublicMenuVisit(slug, { source = "direct", clientToken = "" } = {}) {
   return publicRequest(`/api/menu/${encodeURIComponent(slug)}/visit/`, {
     method: "POST",
+    trackWakeup: false,
     body: {
       source,
       client_token: clientToken,
