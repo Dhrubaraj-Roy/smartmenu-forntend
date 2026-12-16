@@ -13,7 +13,7 @@ const DEFAULT_LOADING_MESSAGE = "Getting things ready — this may take a moment
  * Global centered progress loader that renders only when an API request
  * stalls while the backend is waking up, then completes cleanly to 100%.
  */
-const BackendWakeupLoader = ({ message = DEFAULT_LOADING_MESSAGE }) => {
+const BackendWakeupLoader = ({ message = DEFAULT_LOADING_MESSAGE, hidden = false }) => {
   const { phase, barStartedAt } = useSyncExternalStore(
     subscribeBackendWakeup,
     getBackendWakeupSnapshot,
@@ -43,7 +43,7 @@ const BackendWakeupLoader = ({ message = DEFAULT_LOADING_MESSAGE }) => {
     };
   }, [phase, barStartedAt]);
 
-  if (phase !== "bar" && phase !== "completing") {
+  if (hidden || (phase !== "bar" && phase !== "completing")) {
     return null;
   }
 

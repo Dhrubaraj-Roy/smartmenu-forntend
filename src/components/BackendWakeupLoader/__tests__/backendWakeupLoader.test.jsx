@@ -294,4 +294,62 @@ describe("Global BackendWakeupLoader", () => {
       await screen.findByRole("heading", { name: "Daily Availability Board" })
     ).toBeInTheDocument();
   });
+
+  it("keeps the landing page free even with saved tokens and shows loader after clicking preview", async () => {
+    tokenStorage.setTokens({
+      access: "access-token-initial",
+      refresh: "refresh-token-initial",
+    });
+
+    let resolveMe;
+    const mePending = new Promise((resolve) => {
+      resolveMe = resolve;
+    });
+    let resolveDemoMenu;
+    const demoMenuPending = new Promise((resolve) => {
+      resolveDemoMenu = resolve;
+    });
+
+    server.use(
+      http.get("http://127.0.0.1:8000/api/auth/me/", async () => {
+        await mePending;
+        return HttpResponse.json(mockStaffUser);
+      }),
+      http.get("http://127.0.0.1:8000/api/menu/demo-restaurant/", async () => {
+        await demoMenuPending;
+        return HttpResponse.json({
+          ...mockPublicMenuCatalog["spice-garden"],
+          name: "Demo Restaurant",
+          slug: "demo-restaurant",
+        });
+      })
+    );
+
+    renderAtRoute(["/"]);
+
+    expect(
+      screen.getByRole("heading", { name: "Menus that update as fast as your kitchen." })
+    ).toBeInTheDocument();
+
+    // Wait past the 1.2s threshold while still on "/" — landing page must remain unblocked.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_REQUEST_THRESHOLD_MS + 150));
+    });
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Menus that update as fast as your kitchen." })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: /Preview Demo Live Menu/i }));
+
+    expect(await screen.findByRole("progressbar", {}, { timeout: 2500 })).toBeInTheDocument();
+
+    await act(async () => {
+      resolveMe();
+      resolveDemoMenu();
+    });
+
+    expect(await screen.findByText("100%")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Demo Restaurant" })).toBeInTheDocument();
+  });
 });
