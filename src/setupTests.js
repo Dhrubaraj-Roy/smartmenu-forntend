@@ -3,6 +3,7 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { tokenStorage } from "@/helpers/tokenStorage";
+import { resetBackendWakeupState } from "@/services/backendWakeup";
 import { server } from "@/services/test/mswServer";
 
 configure({ asyncUtilTimeout: 3000 });
@@ -15,6 +16,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   tokenStorage.clearTokens();
+  resetBackendWakeupState();
   window.sessionStorage.clear();
   window.localStorage.removeItem("smartmenu_theme");
   delete document.documentElement.dataset.theme;
