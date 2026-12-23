@@ -16,4 +16,7 @@ function normalizeBaseUrl(rawUrl) {
 }
 
 export const apiURL = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL);
+export function getSeasonalThemeFallback() {
+  return (import.meta.env.VITE_SEASONAL_THEME ?? "").trim().toLowerCase();
+}
 export const isProduction = import.meta.env.PROD;

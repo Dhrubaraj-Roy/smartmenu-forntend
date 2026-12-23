@@ -637,6 +637,13 @@ export const defaultHandlers = [
     HttpResponse.json({ detail: "SSE stream mocked offline by default." }, { status: 404 })
   ),
 
+  http.get("http://127.0.0.1:8000/api/site-config/", () =>
+    HttpResponse.json({
+      seasonal_theme: "none",
+      available_themes: ["none", "winter", "diwali"],
+    })
+  ),
+
   http.get("http://127.0.0.1:8000/api/staff/events/", () =>
     HttpResponse.json({ detail: "SSE stream mocked offline by default." }, { status: 404 })
   ),
