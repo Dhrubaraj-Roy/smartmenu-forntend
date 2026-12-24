@@ -6,7 +6,7 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router-dom"
 import Button from "@/components/Button";
 import CategoryGrid from "@/components/CategoryGrid";
 import MadeByBadge from "@/components/MadeByBadge";
-import SnowfallBackdrop from "@/components/SnowfallBackdrop";
+import SeasonalBackdrop from "@/components/SeasonalBackdrop";
 import { DIETARY_TYPES, DIETARY_LABELS } from "@/constants/dietaryTypes";
 import { shouldShowAttribution } from "@/helpers/restaurant";
 import { formatOrderDishesSummary, getTableOrderStatusMeta } from "@/helpers/tableOrders";
@@ -524,7 +524,10 @@ const PublicMenuPageContent = () => {
   if (isLoading) {
     return (
       <main className="public-menu-shell">
-        <MenuSkeleton />
+        <SeasonalBackdrop variant="adaptive" />
+        <div className="public-menu-stack">
+          <MenuSkeleton />
+        </div>
       </main>
     );
   }
@@ -583,7 +586,7 @@ const PublicMenuPageContent = () => {
     <main
       className={`public-menu-shell ${showFloatingOrderBar ? "public-menu-shell--with-bar" : ""}`.trim()}
     >
-      <SnowfallBackdrop variant="adaptive" />
+      <SeasonalBackdrop variant="adaptive" />
       <div className="public-menu-stack">
         <div ref={headerSentinelRef}>
           <MenuHeader

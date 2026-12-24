@@ -1,0 +1,32 @@
+.sm-diwali--adaptive {
+  background: var(--diwali-bg-light);
+}
+
+[data-theme="dark"] .sm-diwali--adaptive {
+  background: var(--diwali-bg-dark);
+}
+
+.sm-diwali__ember {
+  top: var(--ember-top, 18%);
+  left: var(--ember-left, 50%);
+  width: var(--ember-size, 3px);
+  height: var(--ember-size, 3px);
+  opacity: var(--ember-opacity, 0.85);
+  background: radial-gradient(circle, #fef3c7 20%, var(--ember-tone, #f59e0b) 100%);
+  box-shadow: 0 0 8px var(--ember-tone, rgb(245 158 11 / 0.55));
+}
+
+.sm-diwali__horizon {
+  height: 16px;
+}
+
+.sm-diwali__glow-band {
+  fill: rgb(245 158 11 / 0.28);
+  stroke: rgb(217 119 6 / 0.55);
+  stroke-width: 1;
+}
+
+[data-theme="dark"] .sm-diwali__glow-band {
+  fill: rgb(245 158 11 / 0.22);
+  stroke: rgb(251 191 36 / 0.6);
+}

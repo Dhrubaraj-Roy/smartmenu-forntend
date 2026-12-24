@@ -20,6 +20,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   window.localStorage.removeItem("smartmenu_theme");
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.seasonalTheme;
 });
 
 afterAll(() => {

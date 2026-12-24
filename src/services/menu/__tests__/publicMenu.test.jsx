@@ -509,4 +509,47 @@ describe("Public QR Menu (/menu/:slug)", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("renders winter, diwali, and none adaptive backdrops based on /api/site-config/", async () => {
+    let activeTheme = "winter";
+    server.use(
+      http.get("http://127.0.0.1:8000/api/site-config/", () =>
+        HttpResponse.json({
+          seasonal_theme: activeTheme,
+          available_themes: ["none", "winter", "diwali"],
+        })
+      )
+    );
+
+    const { container, unmount } = renderMenuRoute("/menu/spice-garden");
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(document.documentElement.dataset.seasonalTheme).toBe("winter");
+      expect(container.querySelector(".sm-snowfall--adaptive")).toBeInTheDocument();
+    });
+    expect(container.querySelector(".sm-snowfall__bank")).toBeInTheDocument();
+    expect(container.querySelectorAll(".sm-snowfall__flake").length).toBeGreaterThan(0);
+
+    unmount();
+
+    activeTheme = "diwali";
+    const secondRender = renderMenuRoute("/menu/spice-garden");
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.documentElement.dataset.seasonalTheme).toBe("diwali");
+      expect(secondRender.container.querySelector(".sm-diwali--adaptive")).toBeInTheDocument();
+    });
+    expect(secondRender.container.querySelector(".sm-diwali__horizon")).toBeInTheDocument();
+    secondRender.unmount();
+
+    activeTheme = "none";
+    const thirdRender = renderMenuRoute("/menu/spice-garden");
+    expect(await screen.findByRole("heading", { name: "Spice Garden" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.documentElement.dataset.seasonalTheme).toBe("none");
+    });
+    expect(thirdRender.container.querySelector(".sm-snowfall")).not.toBeInTheDocument();
+    expect(thirdRender.container.querySelector(".sm-diwali")).not.toBeInTheDocument();
+  });
 });

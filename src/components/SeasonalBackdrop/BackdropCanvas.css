@@ -1,0 +1,58 @@
+.sm-seasonal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  animation: smSeasonalBackdropFadeIn 280ms ease-out both;
+}
+
+.sm-seasonal-backdrop--night {
+  background: transparent;
+}
+
+.sm-seasonal-backdrop__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sm-seasonal-backdrop__speck {
+  position: absolute;
+  border-radius: 9999px;
+}
+
+.sm-seasonal-backdrop__horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.sm-seasonal-backdrop__horizon-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes smSeasonalBackdropFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-seasonal-backdrop {
+    animation: none;
+  }
+}
+
+@media print {
+  .sm-seasonal-backdrop {
+    display: none !important;
+  }
+}
