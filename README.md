@@ -77,6 +77,11 @@ npm run test           # Vitest + RTL + MSW integration suite (15 files, 85 test
 npm run build          # Production Vite bundle -> dist/
 ```
 
+### 3. Staging & Preview Environment (`dev` branch)
+
+Merges to `dev` deploy an isolated **Cloudflare Workers Preview** (`wrangler.jsonc` → `npx wrangler preview`) wired via preview-scoped `VITE_API_BASE_URL` to a dedicated **Render** staging API and **Neon PostgreSQL `dev` branch**.
+Every UI flow, CORS policy, and API change is verified end-to-end with zero production impact before promoting `dev` → `production`.
+
 ## Why Smart Menu Exists
 
 ### #1: Static Menus Lie When the Kitchen Sells Out
