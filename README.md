@@ -1,138 +1,185 @@
-# Smart Menu — Frontend
+<p>
+  <a href="https://trysmartmenu.in">
+    <img alt="Smart Menu — Live QR & NFC Menus, Table Ordering, and Kitchen Bills" src="./assets/readme/banner.jpg" width="900">
+  </a>
+</p>
 
-> **Production React 19 SPA** for **Smart Menu** — a multi-tenant, QR-based daily restaurant menu and table ordering platform where diners see real-time dish availability without app installs and restaurant staff manage live availability, incoming kitchen orders, and per-table bills from any device.
+# Menus That Update As Fast As Your Kitchen.
 
-**Stack:** React 19 · Vite 8 · React Router 7 · TanStack Query 5 · Vitest + React Testing Library + MSW 3 · GitHub Actions CI · Cloudflare Workers / Vercel  
-**Backend Repository:** [Smart-menu-backend](https://github.com/Dhrubaraj-Roy/Smart-menu-backend)
+[![Frontend CI](https://github.com/Dhrubaraj-Roy/smartmenu-forntend/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhrubaraj-Roy/smartmenu-forntend/actions/workflows/ci.yml)
+[![Live App](https://img.shields.io/badge/live-trysmartmenu.in-9fe0cf?labelColor=034F46&logo=cloudflare&logoColor=white)](https://trysmartmenu.in)
+[![React](https://img.shields.io/badge/React-19-9fe0cf?labelColor=034F46&logo=react&logoColor=white)](#tech-stack)
+[![Vite](https://img.shields.io/badge/Vite-8-EFEADF?labelColor=034F46&logo=vite&logoColor=white)](#tech-stack)
+[![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-EFEADF?labelColor=034F46&logo=reactquery&logoColor=white)](#architecture--engineering-details)
+[![Tests](https://img.shields.io/badge/tests-85_passing-9fe0cf?labelColor=034F46&logo=vitest&logoColor=white)](#local-setup--verification)
+[![License: MIT](https://img.shields.io/badge/license-MIT-9fe0cf?labelColor=034F46)](LICENSE)
 
----
+Live QR and NFC tap-to-open menus for restaurants. Real-time dish availability, table ordering, and kitchen bills—zero app installs.
 
-## What Makes This Repository Production-Grade
+- **Live Demo:** [trysmartmenu.in](https://trysmartmenu.in) — click **Preview Demo Live Menu** or **[Try Table 1 Ordering](https://trysmartmenu.in/menu/demo-restaurant/table/1)** (no sign-up required)
+- **Staff Portal Demo:** [trysmartmenu.in/staff/login](https://trysmartmenu.in/staff/login) — Username: `Testuser` · Password: `Testing111@`
+- **Backend API:** [Dhrubaraj-Roy/Smart-menu-backend](https://github.com/Dhrubaraj-Roy/Smart-menu-backend)
 
-A quick overview:
+**Smart Menu** turns every table QR code and NFC tag into a live window into your kitchen. Guests scan or tap to see **only what's cooking right now**, order straight from their table, and follow live kitchen status—while staff flip dish availability, accept orders with sound alerts, and settle simple-sum table bills from any browser.
 
-| Engineering Pillar                         | How It Is Implemented in This Repo                                                                                                                                                                                                                                                                                                                                                      | Primary Evidence                                                                                          |
-| :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| **Resilient Auth & Token Lifecycle**       | Single-flight JWT refresh deduplication prevents concurrent `401` refresh races; failed requests auto-retry once after refresh and trigger global session cleanup + cache eviction on expiry.                                                                                                                                                                                           | [client.js](src/services/client.js), [AuthProvider.jsx](src/context/AuthProvider.jsx)                     |
-| **Optimistic UI with Atomic Rollback**     | Single-item and bulk daily availability toggles update TanStack Query caches optimistically (`onMutate`), snapshot prior state, revert atomically on error (`onError`), and revalidate both staff and public caches (`onSettled`).                                                                                                                                                      | [StaffAvailabilityPage](src/pages/StaffAvailabilityPage/index.jsx)                                        |
-| **Fault Isolation & Error Normalization**  | Top-level React `ErrorBoundary` catches render crashes with one-click recovery; `ApiError` normalizes DRF `detail`, `non_field_errors`, field-level validation maps, and offline network failures (`status: 0`).                                                                                                                                                                        | [ErrorBoundary](src/components/ErrorBoundary/index.jsx), [errorHandlers.js](src/helpers/errorHandlers.js) |
-| **Automated CI Quality Gates**             | Every push and pull request runs a 4-stage GitHub Actions pipeline: Prettier formatting check, ESLint (`react-hooks` + `react-refresh`), Vitest + MSW integration suite, and production Vite bundle build.                                                                                                                                                                              | [ci.yml](.github/workflows/ci.yml)                                                                        |
-| **Real-Time SSE Push with Smart Fallback** | Persistent `fetch()` + `ReadableStream` SSE client ([realtime.js](src/services/realtime.js)) pushes incoming kitchen orders, order status updates, bill settlements, and menu changes instantaneously—sharing one ref-counted stream per route and disabling periodic polling while connected, with exponential-backoff reconnect and automatic polling fallback if SSE is unavailable. | [realtime.js](src/services/realtime.js), [menu/index.js](src/services/menu/index.js)                      |
-| **Mock-Free-Backend Integration Tests**    | **85 tests across 15 test files** run against real HTTP client logic intercepted by Mock Service Worker (`msw`), covering auth/refresh, route guards, QR filters, live SSE push & table ordering status tracking, kitchen notifications & audio unlock, table billing, QR mode validation, optimistic rollbacks, open/close tracking, visit pings, and modal portals.                   | [mswServer.js](src/services/test/mswServer.js), [vitest.config.js](vitest.config.js)                      |
-| **Accessible, Tokenized Design System**    | Semantic CSS custom properties (`data-theme` light/dark persistence), `createPortal` modals with `Escape` handling, scroll locking, focus management, `aria-modal` / `aria-busy` landmarks, and debounced URL-synced search.                                                                                                                                                            | [tokens.css](src/themes/tokens.css), [CategoryModalShell](src/components/CategoryModalShell/index.jsx)    |
-| **Edge & Cloud Deployment Ready**          | Pre-configured SPA routing for both **Cloudflare Workers Static Assets** (`wrangler.jsonc`) and **Vercel** (`vercel.json`), with environment-aware API resolution and local `/api` dev proxy.                                                                                                                                                                                           | [wrangler.jsonc](wrangler.jsonc), [vercel.json](vercel.json), [env.js](src/helpers/env.js)                |
+**Built for** cafés, bistros, and busy restaurant teams whose daily specials and sold-out dishes change faster than printed menus or static PDFs ever could.
 
----
+<p align="center">
+  <img src="./assets/readme/landing-page.jpg" alt="Smart Menu landing page showing the live interactive Customer QR Menu preview with Spice Garden Kitchen, QR code, NFC tag badge, and dietary filters." width="900">
+</p>
 
-## Why This Exists
+Printed menus and zoomed-in PDFs break the moment your kitchen sells out of the last paneer tikka or rotates a weekend special. Guests end up ordering dishes that are already gone, and staff spend service apologizing at the table.
 
-Traditional printed or PDF restaurant menus stay static all year even when the kitchen sells out of items or rotates daily specials. Customers end up asking staff what is available or ordering dishes that are already gone.
+This repository is the **production React 19 SPA** powering Smart Menu—engineered with single-flight JWT refresh, optimistic TanStack Query mutations with atomic rollback, real-time Server-Sent Events (`SSE`) with polling fallback, and an MSW-backed integration suite.
 
-Smart Menu solves this with three connected web experiences in one application:
+## Quick Start (60-second setup)
 
-- **Customer Read-Only QR Menu (`/menu/:slug`):** Unauthenticated, mobile-first view opened from a general menu QR/link. Diners browse visual category boxes split into **Available Today** and **All Dishes**, inspect items in accessible category modals, and filter in real time by dietary preference (`VEG`, `NON_VEG`, `VEGAN`, `EGG`), specials, or debounced URL-synced search.
-- **Customer Table Ordering Menu (`/menu/:slug/table/:tableNumber`):** Table-specific QR flow where guests add dishes marked **Available Today** to their cart (with persistent 12-hour tracking), send orders directly to the kitchen, and see live order status updates (`Waiting for Kitchen` → `Preparing` → `Ready to Serve` → `Served` / `Declined`) right on the menu page—without displaying intimidating running bill totals to guests.
-- **Staff Portal (`/staff/...`):** JWT-protected operational dashboard where assigned staff toggle daily dish availability, monitor live kitchen orders with sound alerts, combine accepted orders into a simple-sum **Table Bill** per table, switch table ordering on/off (`Table Orders: On/Off`), manage categories and dishes, update branding, and generate per-table Ordering QRs or Read-Only Menu QRs.
+### 1. Run locally
 
----
-
-## Architecture & Engineering Details
-
-### 1. API Client, Session Hydration & Error Handling
-
-- **Single-flight refresh lock ([client.js](src/services/client.js)):** When multiple parallel staff queries receive `401 Unauthorized`, a shared `refreshPromise` ensures `/api/auth/refresh/` is called once, updating stored tokens before replaying queued requests (including authenticated SSE streams).
-- **Server-Sent Events (`fetch()` stream + `ReadableStream`):** Staff and customer screens subscribe via ref-counted SSE streams (`/api/staff/events/`, `/api/menu/<slug>/events/`, `/api/menu/<slug>/table/<table_number>/events/`) that pause periodic polling while connected, pause idle guest streams when a tab is hidden, catch up on reconnect, and seamlessly fall back to interval polling if streaming fails.
-- **Request cancellation & timeouts:** `AbortSignal` is forwarded from TanStack Query to `fetch` so stale searches or unmounted views cancel cleanly without surfacing false errors.
-- **Smart retry policy ([queryClient.js](src/helpers/queryClient.js)):** `4xx` responses fail fast without pointless retries; transient network/`5xx` errors retry once with `refetchOnWindowFocus: false` and a `30s` `staleTime`.
-- **Deep-link route protection ([PrivateRoute.jsx](src/router/PrivateRoute.jsx)):** Preserves `location` state across login redirects and exposes an accessible `aria-busy` loading state while verifying existing tokens on boot.
-
-### 2. Performance & UX Polish
-
-- **Debounced URL-synced search ([PublicMenuPage](src/pages/PublicMenuPage/index.jsx)):** `useDebounce` (`250ms`) prevents API thrashing while typing and keeps filters shareable/reload-safe via `useSearchParams`.
-- **Scroll-aware sticky header:** Uses `IntersectionObserver` on a header sentinel rather than expensive scroll event listeners.
-- **Portaled modals ([CategoryModalShell](src/components/CategoryModalShell/index.jsx)):** Renders outside card overflow containers via `createPortal`, locks background body scroll, focuses the close button on open, and supports keyboard navigation (`Escape`, prev/next category).
-
-### 3. Tech Stack
-
-- **UI & Build:** React 19, Vite 8, `react-router-dom` v7
-- **Server State:** TanStack Query v5 (`@tanstack/react-query`)
-- **UI Utilities:** `qrcode.react` (`QRCodeSVG` for printable table QR codes), `lucide-react`
-- **Styling:** Colocated component CSS + semantic design tokens (`src/themes/tokens.css`, persistent Light/Dark mode)
-- **Quality & Testing:** ESLint 10, Prettier 3, Vitest 5, React Testing Library, `jsdom`, MSW 3
-
----
-
-## Application Routes
-
-### Customer Views (Public, No Login)
-
-- `/` — Landing page with interactive product demo, capabilities, NFC combo info, Staff Portal sign-in, and sample QR & table-ordering links
-- `/menu/:slug` — Read-only restaurant QR menu (`available_today` and `all_dishes`, dietary & specials filters, category jump pills, light/dark toggle)
-- `/menu/:slug/table/:tableNumber` — Table-specific QR ordering experience with cart controls (`DishQuantityControl`), live status banner strip, and `TableOrderDrawer`
-- `/subscription`, `/subscription/contact` — Plan overview and onboarding inquiry routes
-
-### Staff Portal Views (JWT Authenticated)
-
-- `/staff/login` — Staff authentication using username or email (accounts provisioned in Django Admin)
-- `/staff` — Daily Availability Board (multi-restaurant switcher, optimistic `is_available_today` toggles, bulk updates)
-- `/staff/kitchen` — **Kitchen & Bills** live queue (`Accept`, `Reject`/`Cancel`, `Mark Ready`, `Mark Served`), sound alerts (`notification.mp3` + Web Audio fallback), `Table Orders: On/Off` switch, and per-table simple-sum **Table Bills** (`Open / Unpaid`, `Paid History`, `Mark as Paid`)
-- `/staff/menu` — Category & dish CRUD + printable QR card builder (`Table Ordering QR` requiring a table number vs `Read-Only Menu QR`)
-- `/staff/restaurant` — Restaurant description, currency, `Table QR Ordering` toggle, and Cloudinary logo/banner branding
-- `/staff/profile` — Staff contact details and password update
-
----
-
-## Backend Integration
-
-Connects to the Django REST API repository ([Smart-menu-backend](https://github.com/Dhrubaraj-Roy/Smart-menu-backend)):
-
-- **Public QR Menu & Table Orders (`AllowAny`):** `GET /api/menu/<slug>/`, `POST /api/menu/<slug>/visit/`, and `GET, POST /api/menu/<slug>/table/<table_number>/orders/`
-- **Staff Auth (Bearer JWT):** `POST /api/auth/login/`, `POST /api/auth/refresh/`, `GET, PATCH /api/auth/me/`, `POST /api/auth/change-password/`
-- **Staff Portal (`/api/staff/`):**
-  - `GET, PATCH /api/staff/restaurants/` and `PATCH /api/staff/restaurants/{id}/status/` — Assigned restaurant profile, `table_ordering_enabled` toggle, & one-click open/close toggle
-  - `POST, PATCH, DELETE /api/staff/restaurants/{id}/branding/...` — Signed Cloudinary logo & banner uploads
-  - `/api/staff/categories/` & `/api/staff/items/` — Scoped CRUD + filters (`Category.is_active` derived dynamically from active dishes)
-  - `PATCH /api/staff/items/{id}/availability/` & `POST /api/staff/items/bulk-availability/` — Single and bulk daily availability toggles
-  - `GET /api/staff/orders/`, `GET /api/staff/orders/summary/`, & `PATCH /api/staff/orders/{id}/status/` — Live kitchen order queue, global notification summary, and order transitions
-  - `GET /api/staff/bills/` & `POST /api/staff/bills/{id}/mark-paid/` — Per-table simple-sum billing and session settlement
-
----
-
-## Local Setup & Verification
+<details open>
+<summary><strong>Local Development</strong> (Node 22+ & Vite dev proxy)</summary>
 
 ```bash
+git clone https://github.com/Dhrubaraj-Roy/smartmenu-forntend.git && cd smartmenu-forntend
 npm install
-npm run dev            # Vite dev server at http://localhost:5173 (proxies /api -> http://127.0.0.1:8000)
+npm run dev
 ```
 
-Leave `VITE_API_BASE_URL` unset locally to use Vite's same-origin `/api` proxy (see `.env.example`), or set it to your deployed API URL without a trailing slash.
+Opens at `http://localhost:5173`. Leave `VITE_API_BASE_URL` unset locally to use Vite's built-in `/api` proxy to `http://127.0.0.1:8000` (see [.env.example](.env.example)), or point it at your deployed Django API without a trailing slash.
 
-Run the full CI verification suite locally:
+</details>
+
+<details>
+<summary><strong>Production Deploy</strong> (Cloudflare Workers or Vercel)</summary>
+
+**Option A — Cloudflare Workers Static Assets** (`wrangler.jsonc`):
+
+```bash
+VITE_API_BASE_URL=https://smart-menu-backend-zkob.onrender.com npm run build
+npx wrangler deploy
+```
+
+Pre-configured with `directory: "./dist"` and `not_found_handling: "single-page-application"`.
+
+**Option B — Vercel** (`vercel.json`):
+
+- SPA rewrites are pre-configured (`"/(.*)" -> "/index.html"`).
+- Set `VITE_API_BASE_URL` in Vercel Environment Variables (no trailing slash) and add your frontend origin to `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` on the backend.
+
+</details>
+
+### 2. Verify everything locally
 
 ```bash
 npm run format:check   # Prettier style check
 npm run lint           # ESLint static analysis
-npm run test           # Vitest + RTL + MSW integration suite (15 files, 82 tests)
+npm run test           # Vitest + RTL + MSW integration suite (15 files, 85 tests)
 npm run build          # Production Vite bundle -> dist/
 ```
 
----
+## Why Smart Menu Exists
 
-## Production Deployment
+### #1: Static Menus Lie When the Kitchen Sells Out
 
-### Option A: Cloudflare Workers (Static Assets)
+> "There is nothing more disappointing than ordering your favorite dish, only to hear it ran out twenty minutes ago."
 
-- Configured in `wrangler.jsonc` (`directory: "./dist"`, `not_found_handling: "single-page-application"`).
-- Build with `VITE_API_BASE_URL=https://<your-api-domain> npm run build` and deploy `./dist` via Wrangler.
+**The Problem**: Printed cards and static PDF links stay frozen all year while kitchens run out of prep, pause table ordering during a rush, or swap daily specials.
 
-### Option B: Vercel
+**The Fix** is a live menu synchronized to the kitchen in real time:
 
-- SPA rewrites pre-configured in `vercel.json` (`"/(.*)" -> "/index.html"`).
-- Set `VITE_API_BASE_URL` in Vercel Environment Variables (no trailing slash) and add your Vercel origin to `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` on the backend.
+- **Read-Only QR Menu (`/menu/:slug`)**: Unauthenticated, mobile-first view split into **Available Today** and **All Dishes** with category jump pills, accessible category modals, and light/dark theme persistence.
+- **Instant Filtering**: Guests filter by dietary preference (`Veg`, `Non-Veg`, `Vegan`, `Contains Egg`), specials, or debounced URL-synced search (`250ms`).
+- **QR + NFC Ready**: Works with standard camera QR scans or ₹50 tap-to-open NFC table tags—no app install required.
 
----
+### #2: Staff Shouldn't Fight Slow Portals During Dinner Rush
 
-## Project Roadmap
+> "During service, every extra tap costs the kitchen time."
+
+**The Problem**: Updating an old POS or editing a PDF menu takes minutes and reloads the whole screen—so staff stop updating it mid-shift.
+
+**The Fix** is the **Daily Availability Board** (`/staff`), built for sub-second updates:
+
+- **Optimistic UI with Atomic Rollback**: Single-item and bulk daily availability toggles update TanStack Query caches immediately (`onMutate`), snapshot prior state, revert cleanly on error (`onError`), and revalidate both staff and public caches (`onSettled`).
+- **One-Click Service Controls**: Switch restaurants from the header, flip **Open / Closed**, search or filter by dietary type, and toggle entire category boxes at once.
+
+<p align="center">
+  <img src="./assets/readme/staff-availability.jpg" alt="Smart Menu Staff Portal Daily Availability Board showing active restaurant switcher, Open toggle, search, dietary filters, and category availability cards." width="900">
+</p>
+
+### #3: Real-Time Table Ordering & Simple-Sum Kitchen Bills
+
+> "Guests want to order at their pace; kitchens want one clear queue and one clean bill."
+
+**The Problem**: Heavy POS suites force app downloads, show confusing running totals before confirmation, or hammer servers with wasteful polling.
+
+**The Fix** connects guest phones and kitchen tablets over a single ref-counted **Server-Sent Events (`SSE`)** pipeline:
+
+- **Table QR Ordering (`/menu/:slug/table/:tableNumber`)**: Guests add **Available Today** items to a persistent 12-hour cart, place orders directly to the kitchen, and watch live status transitions (`Waiting for Kitchen` → `Preparing` → `Ready to Serve` → `Served` / `Declined`).
+- **Kitchen & Bills (`/staff/kitchen`)**: Staff receive live sound-alerted orders (`notification.mp3` + Web Audio fallback), advance order states, toggle `Table Orders: On/Off`, and settle simple-sum per-table bills.
+- **2-Mode QR Builder (`/staff/menu`)**: Generate printable **Table Ordering QR** cards (table-numbered) or **Read-Only Menu QR** cards in seconds.
+
+<p align="center">
+  <img src="./assets/readme/realtime-flow.jpg" alt="Real-Time QR and Kitchen Sync Flow connecting Guest Phone, Django 6 ASGI API, and Staff Portal via bidirectional API calls and Live SSE Push." width="900">
+</p>
+
+## Reference
+
+### Architecture & Engineering Details
+
+| Engineering Pillar                        | How It Is Implemented in This Repo                                                                                                                                                                                                 | Primary Evidence                                                                                          |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| **Resilient Auth & Token Lifecycle**      | Single-flight JWT refresh lock prevents concurrent `401` refresh races; failed requests auto-retry once after refresh and trigger global session cleanup + cache eviction on expiry.                                               | [client.js](src/services/client.js), [AuthProvider.jsx](src/context/AuthProvider.jsx)                     |
+| **Optimistic UI with Atomic Rollback**    | Single-item and bulk daily availability toggles update TanStack Query caches optimistically (`onMutate`), snapshot prior state, revert atomically on error, and revalidate staff/public caches.                                    | [StaffAvailabilityPage](src/pages/StaffAvailabilityPage/index.jsx)                                        |
+| **Real-Time SSE with Smart Fallback**     | Persistent `fetch()` + `ReadableStream` SSE client shares one ref-counted stream per route, pauses periodic polling while connected, pauses idle guest streams on hidden tabs, and falls back to polling with exponential backoff. | [realtime.js](src/services/realtime.js), [menu/index.js](src/services/menu/index.js)                      |
+| **Fault Isolation & Error Normalization** | Top-level React `ErrorBoundary` catches render crashes with one-click recovery; `ApiError` normalizes DRF `detail`, `non_field_errors`, field validation maps, and offline failures (`status: 0`).                                 | [ErrorBoundary](src/components/ErrorBoundary/index.jsx), [errorHandlers.js](src/helpers/errorHandlers.js) |
+| **Performance & Accessibility Polish**    | `IntersectionObserver` sticky headers, `AbortSignal` request cancellation, `createPortal` modals with `Escape` handling, scroll locking, focus management, and semantic `data-theme` tokens.                                       | [tokens.css](src/themes/tokens.css), [CategoryModalShell](src/components/CategoryModalShell/index.jsx)    |
+| **Mock-Free-Backend Integration Tests**   | **85 tests across 15 test files** execute real HTTP client logic intercepted by Mock Service Worker (`msw`), covering auth refresh, route guards, QR filters, SSE push, kitchen audio alerts, billing, and rollbacks.              | [mswServer.js](src/services/test/mswServer.js), [vitest.config.js](vitest.config.js)                      |
+| **Automated CI Quality Gates**            | Every push and PR runs Prettier formatting, ESLint (`react-hooks` + `react-refresh`), Vitest + MSW tests, and the production Vite bundle build.                                                                                    | [ci.yml](.github/workflows/ci.yml)                                                                        |
+
+<details>
+<summary><strong>Application Routes</strong> (Public & Staff Portal)</summary>
+
+**Customer Views (Public, No Login)**
+
+- `/` — Landing page with interactive demo, capabilities, NFC combo info, Staff Portal sign-in, and sample QR & table-ordering links
+- `/menu/:slug` — Read-only restaurant QR menu (`available_today` and `all_dishes`, dietary & specials filters, category jump pills, light/dark toggle)
+- `/menu/:slug/table/:tableNumber` — Table-specific QR ordering with cart controls (`DishQuantityControl`), live status banner, and `TableOrderDrawer`
+- `/subscription`, `/subscription/contact` (and `/staff/register`, `/staff/register/contact`) — Plan overview and onboarding inquiry routes
+
+**Staff Portal Views (JWT Authenticated)**
+
+- `/staff/login` — Staff authentication using username or email
+- `/staff` — Daily Availability Board (multi-restaurant switcher, optimistic `is_available_today` toggles, bulk updates)
+- `/staff/kitchen` — **Kitchen & Bills** live queue (`Accept`, `Reject`/`Cancel`, `Mark Ready`, `Mark Served`), sound alerts, `Table Orders: On/Off` switch, and per-table simple-sum **Table Bills**
+- `/staff/menu` — Category & dish CRUD + printable 2-mode QR card builder (`Table Ordering QR` vs `Read-Only Menu QR`)
+- `/staff/restaurant` — Restaurant description, currency, `Table QR Ordering` toggle, and Cloudinary logo/banner branding
+- `/staff/profile` — Staff contact details and password update
+
+</details>
+
+<details>
+<summary><strong>Tech Stack & Backend Integration</strong></summary>
+
+### Tech Stack
+
+- **UI & Build:** React 19, Vite 8, `react-router-dom` v7
+- **Server State:** TanStack Query v5 (`@tanstack/react-query`)
+- **UI Utilities:** `qrcode.react` (`QRCodeSVG`), `lucide-react`
+- **Styling:** Colocated component CSS + semantic design tokens ([tokens.css](src/themes/tokens.css), Light/Dark persistence)
+- **Quality & Testing:** ESLint 10, Prettier 3, Vitest 5, React Testing Library, `jsdom`, MSW 3
+
+### Backend Integration
+
+Connects to [Smart-menu-backend](https://github.com/Dhrubaraj-Roy/Smart-menu-backend):
+
+- **Public QR Menu & Table Orders (`AllowAny`):** `GET /api/menu/<slug>/`, `POST /api/menu/<slug>/visit/`, `GET /api/menu/<slug>/events/`, and `GET, POST /api/menu/<slug>/table/<table_number>/orders/` (+ `/events/`)
+- **Staff Auth (Bearer JWT):** `POST /api/auth/login/`, `POST /api/auth/refresh/`, `GET, PATCH /api/auth/me/`, `POST /api/auth/change-password/`
+- **Staff Portal (`/api/staff/`):** Restaurant status & branding (`Cloudinary`), category/dish CRUD, single & bulk daily availability toggles, live kitchen order queue (`/orders/`, `/orders/summary/`, `/orders/{id}/status/`), simple-sum table bills (`/bills/`, `/mark-paid/`), and real-time SSE (`/staff/events/`)
+
+</details>
+
+<details>
+<summary><strong>Project Milestones</strong></summary>
 
 - [x] **Milestone 1:** Repository setup, Vite + React tooling, linting, folder architecture & GitHub Actions CI
 - [x] **Milestone 2:** API client, single-flight JWT refresh & protected staff routes
@@ -144,3 +191,9 @@ npm run build          # Production Vite bundle -> dist/
 - [x] **Milestone 8:** Restaurant profile & Cloudinary branding, one-click open/close toggle & live customer closed tracking
 - [x] **Milestone 9:** QR source tagging (`?src=qr`) & session-guarded public menu visit tracking
 - [x] **Milestone 10:** Table QR ordering (`/menu/:slug/table/:tableNumber`), live kitchen notification queue with audio alerts (`/staff/kitchen`), simple-sum Table Bills, `Table Orders: On/Off` switch, and 2-mode QR builder
+
+</details>
+
+## License
+
+[MIT](LICENSE) © [Dhrubaraj Roy](https://github.com/Dhrubaraj-Roy) · Live at [trysmartmenu.in](https://trysmartmenu.in)

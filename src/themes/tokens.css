@@ -105,3 +105,24 @@
   --shadow-modal: 0 24px 60px -12px rgb(0 0 0 / 0.75);
   --backdrop-overlay: rgb(0 0 0 / 0.74);
 }
+
+[data-seasonal-theme="diwali"] {
+  --diwali-bg-light:
+    radial-gradient(circle at 50% -10%, rgb(251 191 36 / 0.16), transparent 54%),
+    radial-gradient(circle at 85% 12%, rgb(244 63 94 / 0.06), transparent 36%);
+  --diwali-bg-dark:
+    radial-gradient(circle at 50% -10%, rgb(245 158 11 / 0.16), transparent 50%),
+    radial-gradient(circle at 85% 12%, rgb(225 29 72 / 0.09), transparent 38%),
+    linear-gradient(180deg, #0b070c 0%, #110a08 62%, #140c06 100%);
+}
+
+/* Harmonize dark surface cards across both PublicMenuPage and StaffLayout during Diwali */
+[data-theme="dark"][data-seasonal-theme="diwali"] {
+  --bg-page: #0a0608;
+  --bg-surface: #150e0c;
+  --bg-surface-translucent: rgb(21 14 12 / 0.92);
+  --bg-subtle: #241815;
+  --border-subtle: #473229;
+  --skeleton-base: #150e0c;
+  --skeleton-highlight: #241815;
+}

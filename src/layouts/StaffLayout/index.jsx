@@ -16,7 +16,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import Button from "@/components/Button";
 import MadeByBadge from "@/components/MadeByBadge";
 import RestaurantMonogram from "@/components/RestaurantMonogram";
-import SnowfallBackdrop from "@/components/SnowfallBackdrop";
+import SeasonalBackdrop from "@/components/SeasonalBackdrop";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
   getKitchenAudioStatus,
@@ -183,7 +183,7 @@ const StaffLayout = ({ children }) => {
 
   return (
     <div className="staff-shell">
-      <SnowfallBackdrop variant="night" />
+      <SeasonalBackdrop variant="night" />
       <a href="#staff-main-content" className="sm-skip-link no-print">
         Skip to main content
       </a>
