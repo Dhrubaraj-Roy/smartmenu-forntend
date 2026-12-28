@@ -1,11 +1,11 @@
 {
   "name": "smartmenu-frontend",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-legal.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

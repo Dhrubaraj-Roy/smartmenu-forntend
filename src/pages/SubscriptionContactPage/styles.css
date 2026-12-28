@@ -1,35 +1,9 @@
-.subscription-contact-page__topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-
-.subscription-contact-page__back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 150ms ease;
-}
-
-.subscription-contact-page__back-link:hover {
-  color: var(--text-primary);
-}
-
 .subscription-contact-page__signin-link {
   font-size: 0.875rem;
 }
 
 .subscription-contact-page__status-badge {
   gap: 0.375rem;
-  background-color: var(--special-bg);
-  color: var(--special-text);
 }
 
 .subscription-contact-page__title {
@@ -118,51 +92,15 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.subscription-contact-page__detail-row {
+.subscription-contact-page__legal-links {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  font-size: 0.84375rem;
-}
-
-.subscription-contact-page__detail-label {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.subscription-contact-page__detail-right {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.subscription-contact-page__detail-value {
-  font-weight: 500;
-}
-
-.subscription-contact-page__copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-
-.subscription-contact-page__copy-btn:hover {
-  background-color: var(--bg-page);
-  color: var(--text-primary);
+  justify-content: center;
+  gap: 0.75rem 1.25rem;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 560px) {

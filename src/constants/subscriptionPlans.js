@@ -2,10 +2,13 @@ import { formatCompactPrice } from "@/helpers/formatCurrency";
 import { FREE_CATEGORY_LIMIT, FREE_DISH_LIMIT } from "@/helpers/restaurant";
 
 export const SUBSCRIPTION_CONTACT = {
+  businessName: "Smart Menu",
+  operatorName: "Dhrubaraj Roy",
   email: "dhrubarajroy123@gmail.com",
   phoneE164: "+917384862824",
   phoneDisplay: "+91 7384862824",
   whatsappNumber: "917384862824",
+  address: "Gokulnagar, Siliguri, West Bengal, 735216, India",
 };
 
 export const FREE_PRICE = 0;

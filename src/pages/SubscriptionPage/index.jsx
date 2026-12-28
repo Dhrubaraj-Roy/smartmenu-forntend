@@ -3,15 +3,21 @@ import { Link, useLocation } from "react-router-dom";
 
 import "@/components/Button/styles.css";
 import NfcComboBanner from "@/components/NfcComboBanner";
-import { resolveSubscriptionBackTarget, SUBSCRIPTION_PLANS } from "@/constants/subscriptionPlans";
+import {
+  resolveSubscriptionBackTarget,
+  SUBSCRIPTION_CONTACT,
+  SUBSCRIPTION_PLANS,
+} from "@/constants/subscriptionPlans";
 import { formatCompactPrice } from "@/helpers/formatCurrency";
 import useAuth from "@/hooks/useAuth";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import "./styles.css";
 
 const SubscriptionPage = () => {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
+  useDocumentTitle(`Subscription Plans — ${SUBSCRIPTION_CONTACT.businessName}`);
   const backTarget = resolveSubscriptionBackTarget({
     locationState: location.state,
     isAuthenticated,
@@ -23,8 +29,8 @@ const SubscriptionPage = () => {
 
   return (
     <BrandedCardLayout maxWidth="68rem">
-      <div className="subscription-page__topbar">
-        <Link to={backTarget.to} className="subscription-page__back-link">
+      <div className="sm-card-topbar">
+        <Link to={backTarget.to} className="sm-back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{backTarget.label}</span>
         </Link>
