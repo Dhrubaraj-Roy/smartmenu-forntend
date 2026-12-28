@@ -1,21 +1,26 @@
-import StaffLayout from "@/layouts/StaffLayout";
+import { RouteErrorFallback } from "@/components/ErrorBoundary";
 import AuthPage from "@/pages/AuthPage";
 import HomePage from "@/pages/HomePage";
-import NotFoundPage from "@/pages/NotFoundPage";
+import LegalPage from "@/pages/LegalPage";
 import PublicMenuPage from "@/pages/PublicMenuPage";
-import StaffAvailabilityPage from "@/pages/StaffAvailabilityPage";
-import StaffKitchenPage from "@/pages/StaffKitchenPage";
-import StaffMenuPage from "@/pages/StaffMenuPage";
-import StaffProfilePage from "@/pages/StaffProfilePage";
-import StaffRestaurantProfilePage from "@/pages/StaffRestaurantProfilePage";
-import SubscriptionContactPage from "@/pages/SubscriptionContactPage";
-import SubscriptionPage from "@/pages/SubscriptionPage";
+import {
+  NotFoundPage,
+  StaffAvailabilityPage,
+  StaffKitchenPage,
+  StaffLayout,
+  StaffMenuPage,
+  StaffProfilePage,
+  StaffRestaurantProfilePage,
+  SubscriptionContactPage,
+  SubscriptionPage,
+} from "@/router/lazyPages";
 import PrivateRoute from "@/router/PrivateRoute";
 import RootLayout from "@/router/RootLayout";
 
 export const routes = [
   {
     element: <RootLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       {
         path: "/",
@@ -48,6 +53,22 @@ export const routes = [
       {
         path: "/subscription/contact",
         element: <SubscriptionContactPage />,
+      },
+      {
+        path: "/about",
+        element: <LegalPage pageKey="about" />,
+      },
+      {
+        path: "/terms",
+        element: <LegalPage pageKey="terms" />,
+      },
+      {
+        path: "/privacy",
+        element: <LegalPage pageKey="privacy" />,
+      },
+      {
+        path: "/refund-policy",
+        element: <LegalPage pageKey="refund" />,
       },
       {
         element: <PrivateRoute />,

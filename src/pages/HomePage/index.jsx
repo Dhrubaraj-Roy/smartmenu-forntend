@@ -14,7 +14,9 @@ import { Link } from "react-router-dom";
 
 import "@/components/Button/styles.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import { LEGAL_NAV_LINKS } from "@/constants/legalPages";
 import { formatAppVersion } from "@/helpers/version";
+import AboutSection from "./components/AboutSection";
 import ContactSection from "./components/ContactSection";
 import HeroShowcase from "./components/HeroShowcase";
 import NfcSection from "./components/NfcSection";
@@ -129,6 +131,9 @@ const HomePage = () => {
             </a>
             <a href="#pricing" className="landing-nav__link">
               Pricing
+            </a>
+            <a href="#about" className="landing-nav__link">
+              About
             </a>
             <a href="#contact" className="landing-nav__link">
               Contact
@@ -269,6 +274,8 @@ const HomePage = () => {
           onSelectNfc={handleSelectNfcForInquiry}
         />
 
+        <AboutSection />
+
         <ContactSection
           selectedPlanId={selectedPlanId}
           onSelectPlan={setSelectedPlanId}
@@ -279,38 +286,56 @@ const HomePage = () => {
 
       <footer className="landing-footer">
         <div className="landing-footer__inner">
-          <div className="landing-footer__brand">
-            <span className="landing-nav__wordmark">Smart Menu</span>
-            <p className="landing-footer__tagline">
-              Real-time QR menus and daily availability control for restaurants.
-            </p>
+          <div className="landing-footer__top">
+            <div className="landing-footer__brand">
+              <span className="landing-nav__wordmark">Smart Menu</span>
+              <p className="landing-footer__tagline">
+                Real-time QR menus, table ordering, and daily dish availability for restaurants.
+              </p>
+            </div>
+
+            <div className="landing-footer__columns">
+              <div className="landing-footer__group">
+                <span className="landing-footer__group-title">Product</span>
+                <div className="landing-footer__links">
+                  <a href="#features" className="landing-footer__link">
+                    Features
+                  </a>
+                  <a href="#nfc" className="landing-footer__link">
+                    NFC Tags
+                  </a>
+                  <a href="#pricing" className="landing-footer__link">
+                    Pricing
+                  </a>
+                  <Link to="/subscription" className="landing-footer__link">
+                    Plans Page
+                  </Link>
+                  <Link to="/staff/login" className="landing-footer__link">
+                    Staff Login
+                  </Link>
+                  <Link to="/menu/demo-restaurant" className="landing-footer__link">
+                    Sample QR
+                  </Link>
+                </div>
+              </div>
+
+              <div className="landing-footer__group">
+                <span className="landing-footer__group-title">Company &amp; Legal</span>
+                <div className="landing-footer__links">
+                  <a href="#contact" className="landing-footer__link">
+                    Contact
+                  </a>
+                  {LEGAL_NAV_LINKS.map((item) => (
+                    <Link key={item.key} to={item.to} className="landing-footer__link">
+                      {item.shortLabel || item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="landing-footer__links">
-            <a href="#features" className="landing-footer__link">
-              Features
-            </a>
-            <a href="#nfc" className="landing-footer__link">
-              NFC Tags
-            </a>
-            <a href="#pricing" className="landing-footer__link">
-              Pricing
-            </a>
-            <a href="#contact" className="landing-footer__link">
-              Contact
-            </a>
-            <Link to="/subscription" className="landing-footer__link">
-              Plans Page
-            </Link>
-            <Link to="/staff/login" className="landing-footer__link">
-              Staff Login
-            </Link>
-            <Link to="/menu/demo-restaurant" className="landing-footer__link">
-              Sample QR
-            </Link>
-          </div>
-
-          <div className="landing-footer__meta">
+          <div className="landing-footer__bottom">
             <span className="landing-footer__credit">Built by Dhruba</span>
             <span
               className="landing-footer__version"

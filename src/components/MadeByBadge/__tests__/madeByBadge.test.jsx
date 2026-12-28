@@ -121,7 +121,7 @@ describe("MadeByBadge attribution across routes", () => {
     fireEvent.click(badge);
 
     expect(
-      screen.getByRole("heading", { name: "Simple Pricing for Your Restaurant" })
+      await screen.findByRole("heading", { name: "Simple Pricing for Your Restaurant" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /Already registered\? Sign in/i })
@@ -137,7 +137,9 @@ describe("MadeByBadge attribution across routes", () => {
 
     fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Pro Plan/i }));
 
-    expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /Activate Your Smart Menu Account/i })
+    ).toBeInTheDocument();
     const backFromContact = screen.getByRole("link", { name: /Back to Menu/i });
     expect(backFromContact).toHaveAttribute("href", "/menu/spice-garden");
 
@@ -187,7 +189,7 @@ describe("MadeByBadge attribution across routes", () => {
     fireEvent.click(badge);
 
     expect(
-      screen.getByRole("heading", { name: "Simple Pricing for Your Restaurant" })
+      await screen.findByRole("heading", { name: "Simple Pricing for Your Restaurant" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /Already registered\? Sign in/i })
@@ -199,7 +201,9 @@ describe("MadeByBadge attribution across routes", () => {
 
     fireEvent.click(screen.getByRole("link", { name: /Choose Yearly Pro Plan/i }));
 
-    expect(screen.getByRole("heading", { name: /This page is being built/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /Activate Your Smart Menu Account/i })
+    ).toBeInTheDocument();
     const backFromContact = screen.getByRole("link", { name: /Back to Staff Portal/i });
     expect(backFromContact).toHaveAttribute("href", "/staff/menu?restaurant=1");
 

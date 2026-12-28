@@ -1,16 +1,22 @@
-import { ArrowLeft, Check, Copy, Mail, MessageCircle, Phone, Wrench } from "lucide-react";
+import { ArrowLeft, Mail, MessageCircle, Phone, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import "@/components/Button/styles.css";
+import ContactDetailsList from "@/components/ContactDetailsList";
+import { LEGAL_NAV_LINKS } from "@/constants/legalPages";
 import {
   buildSubscriptionContactLinks,
   buildSubscriptionInquiryMessage,
   getSubscriptionPlan,
+  NFC_TAG_PRICE,
   resolveSubscriptionBackTarget,
   SUBSCRIPTION_CONTACT,
 } from "@/constants/subscriptionPlans";
+import { formatCompactPrice } from "@/helpers/formatCurrency";
 import useAuth from "@/hooks/useAuth";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import BrandedCardLayout from "@/layouts/BrandedCardLayout";
 import "./styles.css";
 
@@ -18,7 +24,8 @@ const SubscriptionContactPage = () => {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [copiedField, setCopiedField] = useState("");
+  const { copiedField, copy } = useCopyToClipboard();
+  useDocumentTitle(`Activate Your Account — ${SUBSCRIPTION_CONTACT.businessName}`);
   const backTarget = resolveSubscriptionBackTarget({
     locationState: location.state,
     isAuthenticated,
@@ -39,28 +46,10 @@ const SubscriptionContactPage = () => {
     message: inquiryMessage,
   });
 
-  const handleCopy = async (field, value) => {
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      }
-      setCopiedField(field);
-      window.setTimeout(() => {
-        setCopiedField((current) => (current === field ? "" : current));
-      }, 2000);
-    } catch {
-      setCopiedField("");
-    }
-  };
-
   return (
     <BrandedCardLayout maxWidth="38rem">
-      <div className="subscription-contact-page__topbar">
-        <Link
-          to={plansRoute}
-          state={location.state}
-          className="subscription-contact-page__back-link"
-        >
+      <div className="sm-card-topbar">
+        <Link to={plansRoute} state={location.state} className="sm-back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Back to Plans</span>
         </Link>
@@ -73,14 +62,17 @@ const SubscriptionContactPage = () => {
       </div>
 
       <header className="subscription-contact-page__header">
-        <span className="sm-badge subscription-contact-page__status-badge">
-          <Wrench size={13} aria-hidden="true" />
-          <span>Under Construction</span>
+        <span className="sm-badge sm-badge--success subscription-contact-page__status-badge">
+          <Sparkles size={13} aria-hidden="true" />
+          <span>Guided Onboarding</span>
         </span>
-        <h1 className="sm-card-title subscription-contact-page__title">This page is being built</h1>
+        <h1 className="sm-card-title subscription-contact-page__title">
+          Activate Your Smart Menu Account
+        </h1>
         <p className="sm-card-subtitle">
-          Online staff registration and payment checkout are currently being built. For now, please
-          reach out using the contact info below to activate your account.
+          Confirm your selected plan below and reach out via WhatsApp, email, or phone. We set up
+          your restaurant staff portal, printable table QR codes, and 30-day free Pro trial right
+          away.
         </p>
       </header>
 
@@ -104,7 +96,7 @@ const SubscriptionContactPage = () => {
         <div>
           <span className="subscription-contact-page__plan-label">Hardware Add-On</span>
           <p className="subscription-contact-page__plan-value">
-            QR + NFC Table Tag Combo (₹50 / tag)
+            QR + NFC Table Tag Combo ({formatCompactPrice(NFC_TAG_PRICE)} / tag)
           </p>
         </div>
         <button
@@ -150,51 +142,23 @@ const SubscriptionContactPage = () => {
         </div>
 
         <div className="subscription-contact-page__details">
-          <div className="subscription-contact-page__detail-row">
-            <span className="subscription-contact-page__detail-label">Email</span>
-            <div className="subscription-contact-page__detail-right">
-              <a href={mailtoHref} className="sm-text-link subscription-contact-page__detail-value">
-                {SUBSCRIPTION_CONTACT.email}
-              </a>
-              <button
-                type="button"
-                className="subscription-contact-page__copy-btn"
-                onClick={() => handleCopy("email", SUBSCRIPTION_CONTACT.email)}
-                aria-label="Copy email address"
-              >
-                {copiedField === "email" ? (
-                  <Check size={14} aria-hidden="true" />
-                ) : (
-                  <Copy size={14} aria-hidden="true" />
-                )}
-                <span>{copiedField === "email" ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="subscription-contact-page__detail-row">
-            <span className="subscription-contact-page__detail-label">Phone / WhatsApp</span>
-            <div className="subscription-contact-page__detail-right">
-              <a href={telHref} className="sm-text-link subscription-contact-page__detail-value">
-                {SUBSCRIPTION_CONTACT.phoneDisplay}
-              </a>
-              <button
-                type="button"
-                className="subscription-contact-page__copy-btn"
-                onClick={() => handleCopy("phone", SUBSCRIPTION_CONTACT.phoneE164)}
-                aria-label="Copy phone number"
-              >
-                {copiedField === "phone" ? (
-                  <Check size={14} aria-hidden="true" />
-                ) : (
-                  <Copy size={14} aria-hidden="true" />
-                )}
-                <span>{copiedField === "phone" ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-          </div>
+          <ContactDetailsList
+            mailtoHref={mailtoHref}
+            telHref={telHref}
+            copiedField={copiedField}
+            onCopy={copy}
+            addressLabel="Business Address"
+          />
         </div>
       </section>
+
+      <nav className="subscription-contact-page__legal-links" aria-label="Policies">
+        {LEGAL_NAV_LINKS.map((item) => (
+          <Link key={item.key} to={item.to} className="sm-text-link">
+            {item.shortLabel || item.label}
+          </Link>
+        ))}
+      </nav>
     </BrandedCardLayout>
   );
 };

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import BackendWakeupLoader from "@/components/BackendWakeupLoader";
@@ -14,7 +15,13 @@ function canShowWakeupOnPath(pathname) {
 }
 
 const RootLayout = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash && typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, 0);
+    }
+  }, [hash, pathname]);
 
   return (
     <>

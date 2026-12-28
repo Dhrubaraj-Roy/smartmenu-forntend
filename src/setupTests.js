@@ -9,6 +9,9 @@ import { server } from "@/services/test/mswServer";
 configure({ asyncUtilTimeout: 3000 });
 
 beforeAll(() => {
+  if (typeof window !== "undefined") {
+    window.scrollTo = () => {};
+  }
   server.listen({ onUnhandledRequest: "error" });
 });
 
