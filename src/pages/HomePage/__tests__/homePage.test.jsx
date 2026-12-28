@@ -119,4 +119,46 @@ describe("HomePage Landing Experience", () => {
     expect(emailLink).toHaveAttribute("href", expect.stringContaining("%E2%82%B950"));
     expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
   });
+
+  it("renders the About Us section, physical address in Contact Us, and policy links in the footer", () => {
+    renderLandingPage();
+
+    const aboutSection = screen.getByRole("region", {
+      name: /Digital restaurant menu & ordering software, kept simple/i,
+    });
+    expect(
+      within(aboutSection).getByText(/software-as-a-service \(SaaS\) platform/i)
+    ).toBeInTheDocument();
+    expect(within(aboutSection).getByRole("link", { name: /Read full About Us/i })).toHaveAttribute(
+      "href",
+      "/about"
+    );
+    expect(
+      within(aboutSection).getByRole("link", { name: /Refund & Cancellation Policy/i })
+    ).toHaveAttribute("href", "/refund-policy");
+
+    const contactSection = screen.getByRole("region", {
+      name: /Ready to put your menu on every table\?/i,
+    });
+    expect(within(contactSection).getByText("Address")).toBeInTheDocument();
+    expect(within(contactSection).getByText(/Dhrubaraj Roy \(Smart Menu\)/i)).toBeInTheDocument();
+
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByRole("link", { name: "About Us" })).toHaveAttribute(
+      "href",
+      "/about"
+    );
+    expect(within(footer).getByRole("link", { name: "Terms & Conditions" })).toHaveAttribute(
+      "href",
+      "/terms"
+    );
+    expect(within(footer).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
+      "href",
+      "/privacy"
+    );
+    expect(within(footer).getByRole("link", { name: "Refund Policy" })).toHaveAttribute(
+      "href",
+      "/refund-policy"
+    );
+  });
 });

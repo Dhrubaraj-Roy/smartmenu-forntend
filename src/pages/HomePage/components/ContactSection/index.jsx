@@ -2,13 +2,16 @@ import { Check, Copy, Mail, MessageCircle, Phone } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import "@/components/Button/styles.css";
+import ContactDetailsList from "@/components/ContactDetailsList";
 import {
   buildSubscriptionContactLinks,
   buildSubscriptionInquiryMessage,
   getSubscriptionPlan,
-  SUBSCRIPTION_CONTACT,
+  NFC_TAG_PRICE,
   SUBSCRIPTION_PLANS,
 } from "@/constants/subscriptionPlans";
+import { formatCompactPrice } from "@/helpers/formatCurrency";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import "./styles.css";
 
 const ContactSection = ({
@@ -19,7 +22,7 @@ const ContactSection = ({
 }) => {
   const [restaurantName, setRestaurantName] = useState("");
   const [contactName, setContactName] = useState("");
-  const [copiedField, setCopiedField] = useState("");
+  const { copiedField, copy } = useCopyToClipboard();
 
   const selectedPlan = useMemo(() => getSubscriptionPlan(selectedPlanId), [selectedPlanId]);
 
@@ -47,20 +50,6 @@ const ContactSection = ({
     message: inquiryMessage,
   });
 
-  const handleCopy = async (field, value) => {
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      }
-      setCopiedField(field);
-      window.setTimeout(() => {
-        setCopiedField((current) => (current === field ? "" : current));
-      }, 2000);
-    } catch {
-      setCopiedField("");
-    }
-  };
-
   return (
     <section id="contact" className="landing-section" aria-labelledby="landing-contact-heading">
       <div className="landing-contact">
@@ -75,49 +64,13 @@ const ContactSection = ({
           </p>
 
           <div className="landing-contact__direct">
-            <div className="landing-contact__direct-row">
-              <span className="landing-contact__direct-label">Email</span>
-              <div className="landing-contact__direct-right">
-                <a href={mailtoHref} className="sm-text-link landing-contact__direct-value">
-                  {SUBSCRIPTION_CONTACT.email}
-                </a>
-                <button
-                  type="button"
-                  className="landing-copy-btn"
-                  onClick={() => handleCopy("email", SUBSCRIPTION_CONTACT.email)}
-                  aria-label="Copy contact email address"
-                >
-                  {copiedField === "email" ? (
-                    <Check size={13} aria-hidden="true" />
-                  ) : (
-                    <Copy size={13} aria-hidden="true" />
-                  )}
-                  <span>{copiedField === "email" ? "Copied" : "Copy"}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="landing-contact__direct-row">
-              <span className="landing-contact__direct-label">Phone / WhatsApp</span>
-              <div className="landing-contact__direct-right">
-                <a href={telHref} className="sm-text-link landing-contact__direct-value">
-                  {SUBSCRIPTION_CONTACT.phoneDisplay}
-                </a>
-                <button
-                  type="button"
-                  className="landing-copy-btn"
-                  onClick={() => handleCopy("phone", SUBSCRIPTION_CONTACT.phoneE164)}
-                  aria-label="Copy contact phone number"
-                >
-                  {copiedField === "phone" ? (
-                    <Check size={13} aria-hidden="true" />
-                  ) : (
-                    <Copy size={13} aria-hidden="true" />
-                  )}
-                  <span>{copiedField === "phone" ? "Copied" : "Copy"}</span>
-                </button>
-              </div>
-            </div>
+            <ContactDetailsList
+              mailtoHref={mailtoHref}
+              telHref={telHref}
+              copiedField={copiedField}
+              onCopy={copy}
+              iconSize={13}
+            />
           </div>
         </div>
 
@@ -127,9 +80,7 @@ const ContactSection = ({
             <div className="landing-contact__plan-pills" role="group" aria-label="Choose plan">
               <button
                 type="button"
-                className={`landing-contact__pill ${
-                  !selectedPlanId ? "landing-contact__pill--active" : ""
-                }`}
+                className={`sm-pill ${!selectedPlanId ? "sm-pill--active" : ""}`}
                 onClick={() => onSelectPlan?.("")}
               >
                 General
@@ -138,9 +89,7 @@ const ContactSection = ({
                 <button
                   key={plan.id}
                   type="button"
-                  className={`landing-contact__pill ${
-                    selectedPlanId === plan.id ? "landing-contact__pill--active" : ""
-                  }`}
+                  className={`sm-pill ${selectedPlanId === plan.id ? "sm-pill--active" : ""}`}
                   onClick={() => onSelectPlan?.(plan.id)}
                 >
                   {plan.name}
@@ -150,12 +99,10 @@ const ContactSection = ({
                 <button
                   type="button"
                   aria-pressed={includeNfcTag}
-                  className={`landing-contact__pill ${
-                    includeNfcTag ? "landing-contact__pill--active" : ""
-                  }`}
+                  className={`sm-pill ${includeNfcTag ? "sm-pill--active" : ""}`}
                   onClick={onToggleNfcTag}
                 >
-                  + NFC Tag Combo (₹50/tag)
+                  + NFC Tag Combo ({formatCompactPrice(NFC_TAG_PRICE)}/tag)
                 </button>
               )}
             </div>
@@ -192,13 +139,18 @@ const ContactSection = ({
           </div>
 
           <div className="landing-contact__preview">
+            <span className="sm-sr-only" aria-live="polite">
+              {copiedField === "message" ? "Inquiry message copied to clipboard" : ""}
+            </span>
             <div className="landing-contact__preview-head">
               <span className="landing-contact__label">Ready-to-send message</span>
               <button
                 type="button"
-                className="landing-copy-btn"
-                onClick={() => handleCopy("message", inquiryMessage)}
-                aria-label="Copy inquiry message"
+                className="sm-copy-btn"
+                onClick={() => copy("message", inquiryMessage)}
+                aria-label={
+                  copiedField === "message" ? "Inquiry message copied" : "Copy inquiry message"
+                }
               >
                 {copiedField === "message" ? (
                   <Check size={13} aria-hidden="true" />
